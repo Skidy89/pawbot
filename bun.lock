@@ -5,7 +5,8 @@
     "": {
       "name": "pawbot",
       "dependencies": {
-        "@skidy89/pawsocket": "^0.0.1",
+        "@skidy89/pawsocket": "^0.0.3",
+        "@skidy89/ssl.js": "^1.1.7",
         "qrcode-terminal": "^0.12.0",
       },
       "devDependencies": {
@@ -148,9 +149,25 @@
 
     "@rtsao/scc": ["@rtsao/scc@1.1.0", "", {}, "sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g=="],
 
-    "@skidy89/pawsocket": ["@skidy89/pawsocket@0.0.1", "", { "dependencies": { "@bufbuild/protobuf": "^2.17.0", "@napi-rs/image": "^1.16.1", "@skidy89/signal-protocol": "0.0.6", "long": "^5.3.2", "lru-cache": "^11.6.0", "qrcode-terminal": "^0.12.0" }, "peerDependencies": { "typescript": "^7" } }, "sha512-CaKAS1vmDlO+DnQTWobQEa4DuoD+5u1Yo4LdPMGU6WGJmU/I5ZxF7WgYYZwDYyVf8zXn3OwE64GgJ4gQ+k2yFA=="],
+    "@skidy89/pawsocket": ["@skidy89/pawsocket@0.0.3", "", { "dependencies": { "@bufbuild/protobuf": "^2.17.0", "@napi-rs/image": "^1.16.1", "@skidy89/signal-protocol": "0.0.6", "long": "^5.3.2", "lru-cache": "^11.6.0", "qrcode-terminal": "^0.12.0" }, "peerDependencies": { "typescript": "^7" } }, "sha512-yc+3z+2i6QqasLKqfBS56wpziNZ2hntPuU1E5+fv2Ft5KAu4qCOoiQ7fGQkLmm7+yJ4dBHPSYkWNSxQ+ZnEMSw=="],
 
     "@skidy89/signal-protocol": ["@skidy89/signal-protocol@0.0.6", "", {}, "sha512-BDSjwVYV7hc8eYgssMVI92oCA4eiTKE9wqRvBHrI3mnjcWeS58v3edlQzp+pToJDIZ9STI3z15uD5IT1yr5oOQ=="],
+
+    "@skidy89/ssl.js": ["@skidy89/ssl.js@1.1.7", "", { "optionalDependencies": { "@skidy89/ssl.js-linux-arm64-gnu": "1.1.7", "@skidy89/ssl.js-linux-arm64-musl": "1.1.7", "@skidy89/ssl.js-linux-x64-gnu": "1.1.7", "@skidy89/ssl.js-linux-x64-musl": "1.1.7", "@skidy89/ssl.js-win32-arm64-msvc": "1.1.7", "@skidy89/ssl.js-win32-ia32-msvc": "1.1.7", "@skidy89/ssl.js-win32-x64-msvc": "1.1.7" } }, "sha512-DfqRFqTfvo661zUM2/HapjDwxc+LEFbUdsXDq0CqOHfyRe0T0kRdOzod5Or6J7jLydqViDJCOBgAV83Kv5Y/+Q=="],
+
+    "@skidy89/ssl.js-linux-arm64-gnu": ["@skidy89/ssl.js-linux-arm64-gnu@1.1.7", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-vPTK5RZIiNsHIJsN5SCR+LU6DZVt06MxaekCAMcbMftTk6fPJTKCWjJWOvmZUnIjG+QqJqgr8CaIKVR9GbztOA=="],
+
+    "@skidy89/ssl.js-linux-arm64-musl": ["@skidy89/ssl.js-linux-arm64-musl@1.1.7", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-iEqApdmcQ4bIKAn6LMXIZlVL4M9k3kntQ8hzhVcoT8ZlnmiRntR0lyrTm+fxGPhIvKlWTy6rKl90LrF7Wp46Mg=="],
+
+    "@skidy89/ssl.js-linux-x64-gnu": ["@skidy89/ssl.js-linux-x64-gnu@1.1.7", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-m+71OV58Gd8YDWdeYfduf6FD0VmRnW4juEnJF2SpnPAKjiJXYesU+oH/Sbu/VmhxpvgLeWsR30bsmwHk+ANuOg=="],
+
+    "@skidy89/ssl.js-linux-x64-musl": ["@skidy89/ssl.js-linux-x64-musl@1.1.7", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-4h3kAXiDWrSDX5Zt0zK4Tefov4uG70c3WaAr9rsf3/TSv9jdpgfovmWMC4h/y845ZhjgNvk+X6+0bQZqslsaLA=="],
+
+    "@skidy89/ssl.js-win32-arm64-msvc": ["@skidy89/ssl.js-win32-arm64-msvc@1.1.7", "", { "os": "win32", "cpu": "arm64" }, "sha512-4vVyOjT/8D4vlXsQGxVlO4a9HYd3WvbclRQFPFZpHcaC6dz4jQlMSOF65Z7Y8Iz3XVIcRJE+CtazZc5vnkUwJw=="],
+
+    "@skidy89/ssl.js-win32-ia32-msvc": ["@skidy89/ssl.js-win32-ia32-msvc@1.1.7", "", { "os": "win32", "cpu": "ia32" }, "sha512-YrQJHSA6gE5TZtSvsQK7McBxycsueaYGESjdwEik+5UxmwaopMGgZBHd2St434vkk6Z5ULq3xAg9dttqe0FNXQ=="],
+
+    "@skidy89/ssl.js-win32-x64-msvc": ["@skidy89/ssl.js-win32-x64-msvc@1.1.7", "", { "os": "win32", "cpu": "x64" }, "sha512-70axBreFyLJSJjqvdqbEh+WWi0LcMm+WGVSxoRhFB4jHGFn2B7XRlDDMtxOUe5FmkePi84LyvAi/Bfjgm6i2mQ=="],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
 

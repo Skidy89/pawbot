@@ -1,7 +1,8 @@
 import { makeSocket } from "@skidy89/pawsocket";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { EventRegistry } from "./registry";
+import { CommandRegistry, EventRegistry } from "./registry";
+import type { Command } from "./commands";
 
 const SESSIONS_DIR = "./sessions";
 
@@ -10,9 +11,11 @@ export type client = ReturnType<typeof makeSocket>;
 class SocketManager {
   private sockets: Map<string, client> = new Map();
   private events: EventRegistry;
+  readonly commands: CommandRegistry;
   constructor() {
     this.sockets = new Map();
-    this.events = new EventRegistry();
+    this.commands = new CommandRegistry();
+    this.events = new EventRegistry(this.commands);
   }
   init(id: string) {
     if (this.sockets.has(id)) return this.sockets.get(id);
@@ -40,6 +43,10 @@ class SocketManager {
   }
   register(...handlers: Parameters<EventRegistry["register"]>) {
     this.events.register(...handlers);
+    return this;
+  }
+  registerCommands(...commands: Command[]) {
+    this.commands.register(...commands);
     return this;
   }
 }

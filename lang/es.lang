@@ -1,0 +1,4 @@
+COMMAND_NOT_FOUND="Comando no encontrado."
+
+PING="Pong!
+{ms}ms"

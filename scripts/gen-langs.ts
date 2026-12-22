@@ -162,7 +162,8 @@ class LangTranslator {
   static parseEntries(content: string): LangEntry[] {
     const lines = content.split(/\r?\n/);
     const entries: LangEntry[] = [];
-    const closes = (line: string) => line.endsWith('"') && !line.endsWith('\\"');
+    const closes = (line: string) =>
+      line.endsWith('"') && !line.endsWith('\\"');
 
     for (let index = 0; index < lines.length; index++) {
       const start = lines[index].match(/^([A-Za-z0-9_]+)="(.*)$/);
@@ -267,11 +268,14 @@ class LangTranslator {
         return await provider.translate(text, this.from, this.to);
       } catch (error) {
         const retryable =
-          error instanceof HttpError && (error.status === 429 || error.status >= 500);
+          error instanceof HttpError &&
+          (error.status === 429 || error.status >= 500);
 
         if (!retryable || attempt >= LangTranslator.MAX_RETRIES) throw error;
 
-        await LangTranslator.sleep(LangTranslator.REQUEST_DELAY * (attempt + 2));
+        await LangTranslator.sleep(
+          LangTranslator.REQUEST_DELAY * (attempt + 2),
+        );
       }
     }
   }
@@ -343,7 +347,8 @@ class LangTranslator {
     const existingByKey = new Map(
       existingEntries.map((entry) => [entry.key, entry]),
     );
-    const replacements: { entry: LangEntry; value: string; hash: string }[] = [];
+    const replacements: { entry: LangEntry; value: string; hash: string }[] =
+      [];
 
     for (const [index, sourceEntry] of sourceEntries.entries()) {
       if (this.skipKeys.has(sourceEntry.key)) continue;
@@ -394,7 +399,11 @@ class LangTranslator {
     try {
       return await readFile(this.destination, "utf8");
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ENOENT"
+      ) {
         return "";
       }
       throw error;
@@ -422,7 +431,9 @@ class LangTranslator {
     console.log(`Languages:   ${this.from} → ${this.to}`);
     console.log(`Mode:        ${this.write ? "WRITE" : "PREVIEW"}`);
     console.log(`Force:       ${this.force ? "YES" : "NO"}`);
-    console.log(`Providers:   ${this.providers.map((p) => p.name).join(" → ")}`);
+    console.log(
+      `Providers:   ${this.providers.map((p) => p.name).join(" → ")}`,
+    );
     console.log("");
 
     const sourceEntries = LangTranslator.parseEntries(
@@ -454,7 +465,10 @@ class LangTranslator {
         continue;
       }
 
-      if (!this.force && existing?.sourceHash === LangTranslator.hash(entry.value)) {
+      if (
+        !this.force &&
+        existing?.sourceHash === LangTranslator.hash(entry.value)
+      ) {
         process.stderr.write(`${progress} (skipped)\n`);
         translations.push(existing.value);
         skippedCount++;

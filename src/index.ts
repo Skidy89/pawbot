@@ -1,6 +1,7 @@
 import { socketManager } from "./core";
 import { allEvents } from "./events/registry";
-socketManager.register(...allEvents);
+import { allCommands } from "./commands/registry";
+socketManager.register(...allEvents).registerCommands(...allCommands);
 const w = socketManager.initAll(["mainbot"]);
 
 process.on("SIGINT", async () => {
