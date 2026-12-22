@@ -1,4 +1,4 @@
-import { reportError } from "../utils";
+import { logger } from "../logger";
 import type { client } from "./socket";
 
 interface Events {
@@ -56,10 +56,10 @@ export class Dispatcher {
           const result = fn(data);
 
           if (result instanceof Promise) {
-            result.catch((err) => reportError(`[${event}] err`));
+            result.catch((err) => logger.reportError(`[${event}] err`));
           }
         } catch (err) {
-          reportError(`[${event}] ${err}`);
+          logger.reportError(`[${event}] ${err}`);
         }
       });
     }

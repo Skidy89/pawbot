@@ -8,6 +8,7 @@
     "gen:registry": "bun run scripts/gen-registry.ts",
     "build:explain": "bun compile src/index.ts --explain",
     "lint": "eslint src",
+    "translate": "bun run scripts/gen-langs.ts --write && bun run scripts/gen-langstypes.ts",
     "start": "bun run gen:registry && bun compile ./src/index.ts --outfile ./out/pawbot --trim --minify --disallow-code-generation-from-strings=strict && ./out/pawbot"
   },
   "devDependencies": {

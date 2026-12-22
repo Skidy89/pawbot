@@ -1,2 +1,6 @@
 // @source-hash COMMAND_NOT_FOUND 41e9e841a57d58c482096b4da3a2c32b0f7d339734598b8e248f6790168bb2a7
 COMMAND_NOT_FOUND="Command not found."
+
+// @source-hash PING bd6c8fa29ea4c4f5046a5bad954f309b4f576149ca175138dab1767b9252e2f4
+PING="Pong!
+{ms}ms"

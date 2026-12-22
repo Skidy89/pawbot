@@ -3,7 +3,10 @@ import path from "node:path";
 
 const root = process.cwd();
 
-async function getFiles(directory: string, registryFile: string): Promise<string[]> {
+async function getFiles(
+  directory: string,
+  registryFile: string,
+): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files: string[] = [];
 
@@ -37,7 +40,8 @@ function generateRegistry(
   exportName: string,
 ): string {
   const imports = files.map(
-    (file, index) => `import ${prefix}${index} from "${modulePath(dir, file)}";`,
+    (file, index) =>
+      `import ${prefix}${index} from "${modulePath(dir, file)}";`,
   );
   const names = files.map((_, index) => `${prefix}${index}`);
 

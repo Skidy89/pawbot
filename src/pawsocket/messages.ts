@@ -1,4 +1,5 @@
 import { type IncomingMessage, Socket, proto } from "@skidy89/pawsocket";
+import type { client } from "../core";
 
 export interface QuotedMessage extends proto.ContextInfo {
   id: string;
@@ -179,7 +180,7 @@ export class ParsedMessage {
 // parses a message for incoming Messages
 export const msmsg: (
   message: IncomingMessage,
-  sock: Socket,
+  sock: client,
 ) => ParsedMessage | undefined = (message) => {
   const content = message.message;
   const type = getContentType(content);
@@ -194,9 +195,11 @@ export const msmsg: (
     null;
   if (!text) return;
   // sender alt is pretty much the jid, senderJid is lid
-  const senderJid = message.key.senderAlt || message.key.senderJid || message.key.remoteJid;
+  const senderJid =
+    message.key.senderAlt || message.key.senderJid || message.key.remoteJid;
   const isGroup = senderJid?.endsWith("@g.us");
-  const mentionedJids = message.message?.extendedTextMessage?.contextInfo?.mentionedJid;
+  const mentionedJids =
+    message.message?.extendedTextMessage?.contextInfo?.mentionedJid;
   return new ParsedMessage(message, {
     type,
     text,

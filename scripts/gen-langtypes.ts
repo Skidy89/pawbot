@@ -4,6 +4,6 @@ import path from "node:path";
 
 const root = process.cwd();
 const langsDir = path.join(root, "src", "lang");
-const defsFile = path.join(root, "src", "types.d.ts");
+const defsFile = path.join(langsDir, "types.d.ts");
 
-generateTypescriptDefs("./languages", defsFile, true);
+generateTypescriptDefs("./lang", defsFile, true);

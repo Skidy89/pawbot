@@ -1,9 +1,9 @@
-import type { Socket } from "@skidy89/pawsocket";
 import type { containsUrl } from "../utils";
 import type { ParsedMessage } from "../pawsocket";
+import type { client } from "./socket";
 
 export type CommandContext = {
-  sock: Socket;
+  sock: client;
   m: ParsedMessage;
   user: string;
   config: unknown;
@@ -37,23 +37,23 @@ export type defCommand = Pick<Command, "name" | "handler"> &
   Partial<Omit<Command, "type" | "name" | "handler">>;
 
 export const defineCommand = (def: defCommand): Command => ({
-    type: "command",
-    name: def.name || "",
-    description: def.description || undefined,
-    alias: def.alias || [],
-    needMentions: def.needMentions || false,
-    manyMentions: def.manyMentions || 0,
-    bypassPrimaryBotCheck: def.bypassPrimaryBotCheck || false,
-    isLimitedDownload: def.isLimitedDownload || false,
-    isAdminOnly: def.isAdminOnly || false,
-    isOwnerOnly: def.isOwnerOnly || false,
-    needBotAdmin: def.needBotAdmin || false,
-    isGroupOnly: def.isGroupOnly || false,
-    isPrivateOnly: def.isPrivateOnly || false,
-    isForSocketOnly: def.isForSocketOnly || false,
-    requiresDomain: {
-        domain: def.requiresDomain?.domain || "",
-        example: def.requiresDomain?.example || "",
-    },
-    handler: def.handler,
+  type: "command",
+  name: def.name || "",
+  description: def.description || undefined,
+  alias: def.alias || [],
+  needMentions: def.needMentions || false,
+  manyMentions: def.manyMentions || 0,
+  bypassPrimaryBotCheck: def.bypassPrimaryBotCheck || false,
+  isLimitedDownload: def.isLimitedDownload || false,
+  isAdminOnly: def.isAdminOnly || false,
+  isOwnerOnly: def.isOwnerOnly || false,
+  needBotAdmin: def.needBotAdmin || false,
+  isGroupOnly: def.isGroupOnly || false,
+  isPrivateOnly: def.isPrivateOnly || false,
+  isForSocketOnly: def.isForSocketOnly || false,
+  requiresDomain: {
+    domain: def.requiresDomain?.domain || "",
+    example: def.requiresDomain?.example || "",
+  },
+  handler: def.handler,
 });

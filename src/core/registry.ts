@@ -1,11 +1,13 @@
-import type { Socket, SocketEvents } from "@skidy89/pawsocket";
+import type { SocketEvents } from "@skidy89/pawsocket";
 import type { Command, CommandContext } from "./commands";
-import { containsUrl, reportError } from "../utils";
+import { containsUrl } from "../utils";
+import { logger } from "../logger";
+import type { client } from "./socket";
 
 export type EventName = keyof SocketEvents;
 
 export interface EventContext {
-  sock: Socket;
+  sock: client;
   commands: CommandRegistry;
 }
 
@@ -30,7 +32,7 @@ export class EventRegistry {
       error,
       event,
     ) =>
-      reportError(
+      logger.reportError(
         `[${event}] ${error instanceof Error ? error.message : String(error)}`,
       ),
   ) {}
@@ -40,7 +42,7 @@ export class EventRegistry {
     return this;
   }
 
-  attach(sock: Socket): () => void {
+  attach(sock: client): () => void {
     const offs = this.#handlers.map((h) =>
       this.subscribe(sock, h as unknown as EventHandler),
     );
@@ -49,7 +51,7 @@ export class EventRegistry {
     };
   }
 
-  subscribe(sock: Socket, { event, handler }: EventHandler): () => void {
+  subscribe(sock: client, { event, handler }: EventHandler): () => void {
     const ctx: EventContext = { sock, commands: this.commands };
     const listener = async (...args: unknown[]) => {
       try {
@@ -92,7 +94,7 @@ export class CommandRegistry {
       error,
       command,
     ) =>
-      reportError(
+      logger.reportError(
         `[${command}] ${error instanceof Error ? error.message : String(error)}`,
       ),
   ) {
@@ -105,9 +107,7 @@ export class CommandRegistry {
       canDownload: guards.canDownload ?? defaultChecks.canDownload,
     };
   }
-  saveChecks(guards: Partial<CommandChecks>) {
-    
-  }
+  saveChecks(guards: Partial<CommandChecks>) {}
 
   register(...commands: Command[]): this {
     for (const command of commands) {
@@ -135,7 +135,10 @@ export class CommandRegistry {
 
   get(name: string): Command | undefined {
     const key = name.toLowerCase();
-    return this.#commands.get(key) ?? this.#commands.get(this.#aliases.get(key) ?? "");
+    return (
+      this.#commands.get(key) ??
+      this.#commands.get(this.#aliases.get(key) ?? "")
+    );
   }
 
   has(name: string): boolean {
@@ -150,7 +153,9 @@ export class CommandRegistry {
     return this.#commands.values();
   }
 
-  parse(text: string): { command: Command; name: string; args: string[] } | undefined {
+  parse(
+    text: string,
+  ): { command: Command; name: string; args: string[] } | undefined {
     const [head, ...args] = text.slice(1).trim().split(/\s+/);
     if (!head) return;
     const command = this.get(head);

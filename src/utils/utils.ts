@@ -1,7 +1,3 @@
-export function reportError(message: string): void {
-  throw new Error(message);
-}
-
 export function ensureNumber(number: string | number): number {
   if (typeof number === "string") {
     const parsed = parseInt(number, 10);

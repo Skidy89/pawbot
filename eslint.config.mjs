@@ -142,6 +142,7 @@ export default [
       "proto-extract/**",
       ".wa-diff/**",
       "tests/**/fixtures/**",
+      "**/*.d.ts",
     ],
   },
   {
