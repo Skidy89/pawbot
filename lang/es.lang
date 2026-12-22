@@ -2,3 +2,7 @@ COMMAND_NOT_FOUND="Comando no encontrado."
 
 PING="Pong!
 {ms}ms"
+
+LANGUAGE_SET="Idioma establecido a {language}"
+LANGUAGE_ERR="Error al establecer el idioma a {language}
+prueba con otro idioma"

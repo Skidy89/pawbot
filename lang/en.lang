@@ -4,3 +4,10 @@ COMMAND_NOT_FOUND="Command not found."
 // @source-hash PING bd6c8fa29ea4c4f5046a5bad954f309b4f576149ca175138dab1767b9252e2f4
 PING="Pong!
 {ms}ms"
+
+// @source-hash LANGUAGE_SET d6fe72b879977fb92fbdf22448dbf33f9312a0c492f31310c4b85c05d4c56afa
+LANGUAGE_SET="Language set to {language}"
+
+// @source-hash LANGUAGE_ERR 27017d0ca0e320a89eb732595d7abb1597eb05f627a71abe50a45bd991954916
+LANGUAGE_ERR="Error setting language to {language}
+try another language"

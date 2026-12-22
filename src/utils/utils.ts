@@ -15,12 +15,6 @@ export function bounded(value: number, min: number, max: number): number {
 }
 
 // for sqlite
-
-export function toBoolean(value: boolean): number {
-  if (value) return 1;
-  return 0;
-}
-
 export function isBoolean(value: number): boolean {
   return value === 1 || value === 0;
 }

@@ -107,14 +107,17 @@ export class CommandRegistry {
       canDownload: guards.canDownload ?? defaultChecks.canDownload,
     };
   }
-  saveChecks(guards: Partial<CommandChecks>) {}
 
   register(...commands: Command[]): this {
-    for (const command of commands) {
+    const registered = this.#commands;
+    const aliasMap = this.#aliases;
+    for (let i = 0; i < commands.length; i++) {
+      const command = commands[i]!;
       const name = command.name.toLowerCase();
-      this.#commands.set(name, command);
-      for (const alias of command.alias) {
-        this.#aliases.set(alias.toLowerCase(), name);
+      registered.set(name, command);
+      const aliases = command.alias;
+      for (let j = 0; j < aliases.length; j++) {
+        aliasMap.set(aliases[j]!.toLowerCase(), name);
       }
     }
     return this;
@@ -125,10 +128,11 @@ export class CommandRegistry {
     if (!command) return false;
     const key = command.name.toLowerCase();
     this.#commands.delete(key);
-    for (const alias of command.alias) {
-      if (this.#aliases.get(alias.toLowerCase()) === key) {
-        this.#aliases.delete(alias.toLowerCase());
-      }
+    const aliasMap = this.#aliases;
+    const aliases = command.alias;
+    for (let i = 0; i < aliases.length; i++) {
+      const alias = aliases[i]!.toLowerCase();
+      if (aliasMap.get(alias) === key) aliasMap.delete(alias);
     }
     return true;
   }
@@ -202,22 +206,21 @@ export class CommandRegistry {
       return false;
     }
 
-    const mentions = m.mentionedJids?.length ?? 0;
+    const mentions = m.mentionedJids.length;
 
     if (command.needMentions && mentions === 0) {
       //
       return false;
     }
 
-    if (command.manyMentions > 0 && mentions < command.manyMentions) {
+    const manyMentions = command.manyMentions;
+    if (manyMentions > 0 && mentions < manyMentions) {
       //
       return false;
     }
 
-    if (
-      command.requiresDomain.domain &&
-      !containsUrl(m.text ?? "", command.requiresDomain.domain)
-    ) {
+    const domain = command.requiresDomain.domain;
+    if (domain && !containsUrl(m.text, domain)) {
       //
       return false;
     }

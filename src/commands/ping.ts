@@ -4,7 +4,7 @@ import { fmt_lang } from "../lang";
 export default defineCommand({
   name: "ping",
   description: "Check if the bot is alive",
-  async handler({ sock, m, user, config, group }) {
+  async handler({ sock, m }) {
     const d = Date.now();
     const msg = await sock.sendMessage(
       m.chat,

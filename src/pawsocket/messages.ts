@@ -1,4 +1,4 @@
-import { type IncomingMessage, Socket, proto } from "@skidy89/pawsocket";
+import { type IncomingMessage, proto } from "@skidy89/pawsocket";
 import type { client } from "../core";
 
 export interface QuotedMessage extends proto.ContextInfo {
@@ -27,49 +27,71 @@ export function getContentType(
 
   return undefined;
 }
-function extractText(message: proto.Message[MessageType]): string | null {
-  if (typeof message === "string") return message;
-  if (typeof message !== "object") return null;
-  if (message === null) return null;
-  if ("text" in message && message.text) return message.text;
-  if ("caption" in message && message.caption) return message.caption;
-  if ("contentText" in message && message.contentText)
-    return message.contentText;
-  if ("selectedButtonId" in message && message.selectedButtonId)
-    return message.selectedButtonId;
-  if ("selectedId" in message && message.selectedId) return message.selectedId;
-  if (
-    "singleSelectReply" in message &&
-    message.singleSelectReply?.selectedRowId
-  )
-    return message.singleSelectReply.selectedRowId;
-  if (
-    "hydratedTemplate" in message &&
-    message.hydratedTemplate?.hydratedContentText
-  ) {
-    return message.hydratedTemplate.hydratedContentText;
-  }
-  if ("nativeFlowResponseMessage" in message) {
-    const paramsJson = message.nativeFlowResponseMessage?.paramsJson;
-    if (typeof paramsJson !== "string") return null;
-    try {
-      const parsed: unknown = JSON.parse(paramsJson);
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        "id" in parsed &&
-        typeof parsed.id === "string"
-      ) {
-        return parsed.id || null;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
+type jsonText = {
+  text?: unknown;
+  caption?: unknown;
+  contentText?: unknown;
+  selectedButtonId?: unknown;
+  selectedId?: unknown;
+  singleSelectReply?: { selectedRowId?: unknown } | null;
+  hydratedTemplate?: { hydratedContentText?: unknown } | null;
+  nativeFlowResponseMessage?: { paramsJson?: unknown } | null;
+};
+
+function nonEmpty(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function copyStrings(list: readonly unknown[] | null | undefined): string[] {
+  const out: string[] = [];
+  if (!list) return out;
+  for (let i = 0; i < list.length; i++) out.push(String(list[i]));
+  return out;
+}
+
+function mimetype(msg: proto.Message[MessageType]): string | null {
+  if (typeof msg !== "object" || msg === null) return null;
+  return nonEmpty((msg as { mimetype?: unknown }).mimetype);
+}
+
+function parseFlowId(paramsJson: unknown): string | null {
+  if (typeof paramsJson !== "string") return null;
+  try {
+    const parsed: unknown = JSON.parse(paramsJson);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    return nonEmpty((parsed as { id?: unknown }).id);
+  } catch {
+    return null;
+  }
+}
+
+function extractText(message: proto.Message[MessageType]): string | null {
+  if (typeof message === "string") return message;
+  if (typeof message !== "object" || message === null) return null;
+  const fields = message as jsonText;
+  return (
+    nonEmpty(fields.text) ??
+    nonEmpty(fields.caption) ??
+    nonEmpty(fields.contentText) ??
+    nonEmpty(fields.selectedButtonId) ??
+    nonEmpty(fields.selectedId) ??
+    nonEmpty(fields.singleSelectReply?.selectedRowId) ??
+    nonEmpty(fields.hydratedTemplate?.hydratedContentText) ??
+    parseFlowId(fields.nativeFlowResponseMessage?.paramsJson)
+  );
+}
+export function requestArgs(text: string | undefined): {
+  args: string[];
+  query: string | null;
+} {
+  if (!text) return { args: [], query: null };
+  const spaceIndex = text.indexOf(" ");
+  if (spaceIndex !== -1) {
+    const trimmed = text.slice(spaceIndex + 1).trim();
+    if (trimmed) return { args: trimmed.split(" "), query: trimmed };
+  }
+  return { args: [], query: null };
+}
 function extractQuotedMessage(
   message: proto.Message[MessageType],
   chat: string,
@@ -90,11 +112,7 @@ function extractQuotedMessage(
   const id = contextInfo.stanzaId ?? "";
   const quotedChat = contextInfo.remoteJid || chat;
   const sender = contextInfo.participant || quotedChat;
-  const ext =
-    (typeof msg === "object" &&
-      "mimetype" in msg &&
-      (msg as { mimetype?: string }).mimetype) ||
-    null;
+  const ext = mimetype(msg);
 
   const key: proto.MessageKey = {
     remoteJid: quotedChat,
@@ -124,33 +142,22 @@ function extractQuotedMessage(
   };
 }
 export class ParsedMessage {
-  type: MessageType;
-  text: string | undefined;
-  chat: string;
-  ext: string | null;
-  mentionedJids?: string[];
-  isGroup?: boolean;
-  quotedMessage: QuotedMessage | undefined;
-  senderJid: string | undefined;
+  readonly type: MessageType;
+  readonly text: string;
+  readonly chat: string;
+  readonly ext: string | null;
+  readonly mentionedJids: string[];
+  readonly isGroup: boolean;
+  readonly senderJid: string;
   constructor(
     readonly raw: IncomingMessage,
-    {
-      type,
-      text,
-      chat,
-      ext,
-      mentionedJids,
-      isGroup,
-      senderJid,
-    }: {
-      type: MessageType;
-      text: string | undefined;
-      chat: string;
-      ext: string | null;
-      mentionedJids?: string[];
-      isGroup?: boolean;
-      senderJid?: string;
-    },
+    type: MessageType,
+    text: string,
+    chat: string,
+    ext: string | null,
+    mentionedJids: string[],
+    isGroup: boolean,
+    senderJid: string,
   ) {
     this.type = type;
     this.text = text;
@@ -167,17 +174,15 @@ export class ParsedMessage {
     return this.raw.message;
   }
   get quoted() {
+    const key = this.raw.key;
     return extractQuotedMessage(
       this.raw.message,
       this.chat,
-      this.raw.key.senderJid ||
-        this.raw.key.senderAlt ||
-        this.raw.key.remoteJid,
+      key.senderJid || key.senderAlt || key.remoteJid,
     );
   }
 }
 
-// parses a message for incoming Messages
 export const msmsg: (
   message: IncomingMessage,
   sock: client,
@@ -188,25 +193,18 @@ export const msmsg: (
   const msg = content[type];
   if (!msg) return;
   const text = extractText(msg);
-  const ext =
-    (typeof msg !== "string" &&
-      "mimetype" in msg &&
-      (msg as { mimetype?: string }).mimetype) ||
-    null;
   if (!text) return;
-  // sender alt is pretty much the jid, senderJid is lid
-  const senderJid =
-    message.key.senderAlt || message.key.senderJid || message.key.remoteJid;
-  const isGroup = senderJid?.endsWith("@g.us");
-  const mentionedJids =
-    message.message?.extendedTextMessage?.contextInfo?.mentionedJid;
-  return new ParsedMessage(message, {
+  const key = message.key;
+  const chat = String(key.remoteJid ?? "");
+  const senderJid = String(key.senderAlt || key.senderJid || chat);
+  return new ParsedMessage(
+    message,
     type,
     text,
-    chat: message.key.remoteJid,
-    ext,
-    mentionedJids,
-    isGroup,
+    chat,
+    mimetype(msg),
+    copyStrings(content.extendedTextMessage?.contextInfo?.mentionedJid),
+    senderJid.endsWith("@g.us"),
     senderJid,
-  });
+  );
 };

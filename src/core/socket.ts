@@ -1,4 +1,5 @@
 import {
+  jidNormalizedUser,
   Socket,
   type SendMessageOpts,
   type SocketConfig,
@@ -19,12 +20,13 @@ export function jidType(jid: string): "@s.whatsapp.net" | "@lid" {
 function withMentions(text?: string | null): string[] {
   if (!text) return [];
 
-  const mentions: string[] = [];
+  const found = text.match(/@([0-9]{5,16}|0)/g);
+  if (!found) return [];
 
-  for (const match of text.matchAll(/@([0-9]{5,16}|0)/g)) {
-    const user = match[1];
-    if (!user) continue;
-    mentions.push(user + jidType(user));
+  const mentions: string[] = [];
+  for (let i = 0; i < found.length; i++) {
+    const user = String(found[i]).slice(1);
+    mentions.push(`${user}${jidType(user)}`);
   }
 
   return mentions;
@@ -36,6 +38,10 @@ class Client extends Socket {
     ...args: LangArgs<K>
   ) {
     return fmt_lang(language, key, ...args);
+  }
+  jid() {
+    if (!this.auth.creds.me?.id) throw new Error("Socket not connected");
+    return jidNormalizedUser(this.auth.creds.me?.id);
   }
   async sendText(jid: string, text: string, opts?: SendMessageOpts) {
     const mentions = withMentions(text);
@@ -86,7 +92,7 @@ class SocketManager {
     this.commands = new CommandRegistry();
     this.events = new EventRegistry(this.commands);
   }
-  init(id: string) {
+  async init(id: string) {
     if (this.sockets.has(id)) return this.sockets.get(id);
     mkdirSync(SESSIONS_DIR, { recursive: true });
     const socket = makeSocket({
@@ -104,11 +110,11 @@ class SocketManager {
     });
     this.events.attach(socket);
     this.sockets.set(id, socket);
-    socket.connect();
+    await socket.connect();
     return socket;
   }
-  initAll(ids: string[]) {
-    return ids.map((id) => this.init(id));
+  async initAll(ids: string[]) {
+    return Promise.all(ids.map((id) => this.init(id)));
   }
   register(...handlers: Parameters<EventRegistry["register"]>) {
     this.events.register(...handlers);

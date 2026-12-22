@@ -1,13 +1,14 @@
 import type { containsUrl } from "../utils";
 import type { ParsedMessage } from "../pawsocket";
 import type { client } from "./socket";
+import type { chats, settings, users } from "../database";
 
 export type CommandContext = {
   sock: client;
   m: ParsedMessage;
-  user: string;
-  config: unknown;
-  group: string;
+  user: users;
+  config: settings;
+  group: chats;
 };
 
 export interface Command {
@@ -36,24 +37,34 @@ export interface Command {
 export type defCommand = Pick<Command, "name" | "handler"> &
   Partial<Omit<Command, "type" | "name" | "handler">>;
 
-export const defineCommand = (def: defCommand): Command => ({
-  type: "command",
-  name: def.name || "",
-  description: def.description || undefined,
-  alias: def.alias || [],
-  needMentions: def.needMentions || false,
-  manyMentions: def.manyMentions || 0,
-  bypassPrimaryBotCheck: def.bypassPrimaryBotCheck || false,
-  isLimitedDownload: def.isLimitedDownload || false,
-  isAdminOnly: def.isAdminOnly || false,
-  isOwnerOnly: def.isOwnerOnly || false,
-  needBotAdmin: def.needBotAdmin || false,
-  isGroupOnly: def.isGroupOnly || false,
-  isPrivateOnly: def.isPrivateOnly || false,
-  isForSocketOnly: def.isForSocketOnly || false,
-  requiresDomain: {
-    domain: def.requiresDomain?.domain || "",
-    example: def.requiresDomain?.example || "",
-  },
-  handler: def.handler,
-});
+function copyAliases(list: readonly string[] | undefined): string[] {
+  const out: string[] = [];
+  if (!list) return out;
+  for (let i = 0; i < list.length; i++) out.push(String(list[i]));
+  return out;
+}
+
+export const defineCommand = (def: defCommand): Command => {
+  const domain = def.requiresDomain;
+  return {
+    type: "command",
+    name: String(def.name || ""),
+    description: def.description ? String(def.description) : undefined,
+    alias: copyAliases(def.alias),
+    needMentions: def.needMentions === true,
+    manyMentions: Number(def.manyMentions) || 0,
+    bypassPrimaryBotCheck: def.bypassPrimaryBotCheck === true,
+    isLimitedDownload: def.isLimitedDownload === true,
+    isAdminOnly: def.isAdminOnly === true,
+    isOwnerOnly: def.isOwnerOnly === true,
+    needBotAdmin: def.needBotAdmin === true,
+    isGroupOnly: def.isGroupOnly === true,
+    isPrivateOnly: def.isPrivateOnly === true,
+    isForSocketOnly: def.isForSocketOnly === true,
+    requiresDomain: {
+      domain: domain?.domain || "",
+      example: String(domain?.example || ""),
+    },
+    handler: def.handler,
+  };
+};

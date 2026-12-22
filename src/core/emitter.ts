@@ -15,19 +15,25 @@ interface Events {
   };
 }
 
-export class Dispatcher {
-  static handlers: {
-    [K in keyof Events]: Set<(data: Events[K]) => void | Promise<void>>;
-  } = {
-    "session.qr": new Set(),
-    "session.open": new Set(),
-  };
+type Handler<K extends keyof Events> = (
+  data: Events[K],
+) => void | Promise<void>;
+type AnyHandler = Handler<keyof Events>;
 
-  static on<K extends keyof Events>(
-    event: K,
-    fn: (data: Events[K]) => void | Promise<void>,
-  ) {
-    this.handlers[event].add(fn);
+const handlers = new Map<keyof Events, Set<AnyHandler>>([
+  ["session.qr", new Set()],
+  ["session.open", new Set()],
+]);
+
+function handlersOf<K extends keyof Events>(
+  event: K,
+): Set<Handler<K>> | undefined {
+  return handlers.get(event) as Set<Handler<K>> | undefined;
+}
+
+export class Dispatcher {
+  static on<K extends keyof Events>(event: K, fn: Handler<K>) {
+    handlersOf(event)?.add(fn);
   }
   static once<K extends keyof Events>(event: K, fn: (data: Events[K]) => void) {
     const wrapper = (data: Events[K]) => {
@@ -38,28 +44,31 @@ export class Dispatcher {
     this.on(event, wrapper);
   }
 
-  static off<K extends keyof Events>(
-    event: K,
-    fn: (data: Events[K]) => void | Promise<void>,
-  ) {
-    this.handlers[event].delete(fn);
+  static off<K extends keyof Events>(event: K, fn: Handler<K>) {
+    handlersOf(event)?.delete(fn);
   }
 
   static emit<K extends keyof Events>(event: K, data: Events[K]) {
-    const handlers = this.handlers[event];
+    const set = handlersOf(event);
 
-    if (!handlers?.size) return;
+    if (!set?.size) return;
 
-    for (const fn of handlers) {
+    for (const fn of set) {
       queueMicrotask(() => {
         try {
           const result = fn(data);
 
           if (result instanceof Promise) {
-            result.catch((err) => logger.reportError(`[${event}] err`));
+            result.catch((err) =>
+              logger.reportError(
+                `[${event}] ${err instanceof Error ? err.message : String(err)}`,
+              ),
+            );
           }
         } catch (err) {
-          logger.reportError(`[${event}] ${err}`);
+          logger.reportError(
+            `[${event}] ${err instanceof Error ? err.message : String(err)}`,
+          );
         }
       });
     }

@@ -3,12 +3,9 @@ import { attachEvent, Dispatcher } from "../core";
 import qrc from "qrcode-terminal";
 
 export default attachEvent("qr", async ({ sock }, qr) => {
-  if (isPnJid(sock.config.id)) {
-    Dispatcher.emit("session.qr", {
-      id: sock.config.id!,
-      qr,
-      sock,
-    });
+  const id = String(sock.config.id ?? "");
+  if (isPnJid(id)) {
+    Dispatcher.emit("session.qr", { id, qr: String(qr), sock });
     return;
   }
   qrc.generate(qr, { small: true });

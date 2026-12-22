@@ -3,18 +3,25 @@
 
 /* eslint-disable */
 export interface Lang {
-  /** Comando no encontrado. */
+  /** Language set to {language} */
+  LANGUAGE_SET: (args: { language: string }) => string;
+  /** Command not found. */
   COMMAND_NOT_FOUND: string;
   /**
    * Pong!
    * {ms}ms
    */
   PING: (args: { ms: string }) => string;
+  /**
+   * Error setting language to {language}
+   * try another language
+   */
+  LANGUAGE_ERR: (args: { language: string }) => string;
 }
 
 export interface Langs {
-  es: Lang;
   en: Lang;
+  es: Lang;
 }
 
 export const langs: Langs;
