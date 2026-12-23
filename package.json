@@ -32,7 +32,7 @@
     "typescript": "^7"
   },
   "dependencies": {
-    "@skidy89/pawsocket": "^0.0.3",
+    "@skidy89/pawsocket": "0.0.6",
     "@skidy89/ssl.js": "^1.1.7",
     "lru-cache": "^11.6.6",
     "qrcode-terminal": "^0.12.0"

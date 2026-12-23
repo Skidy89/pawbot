@@ -2,12 +2,12 @@ import { attachEvent } from "../core";
 import { FromDatabase } from "../database";
 import { logger } from "../logger";
 import { msmsg } from "../pawsocket";
-const prefix_charcodes = new Set([46, 33, 47, 35]);
+const prefix_charcodes = new Set([36]); // $
 export default attachEvent("message", async ({ sock, commands }, message) => {
   const m = msmsg(message, sock);
   if (!m) return;
   const text = m.text;
-  if (text.length === 0) return;
+  if (text.length === 0 || !text) return;
   const chat = m.chat;
   const user = m.senderJid;
   logger.log(`Received message from ${chat} of ${user}: ${text}`);
@@ -17,6 +17,7 @@ export default attachEvent("message", async ({ sock, commands }, message) => {
     chat,
     socketJid: sock.jid(),
   });
+  const prefix = text[0];
   const commandName = text.slice(1).trim().split(/\s+/, 1)[0]?.toLowerCase();
   if (!users.language && commandName !== "setlang") {
     const txt = `it looks like its your first time using me!\nPlease set your language below`;
@@ -29,11 +30,11 @@ export default attachEvent("message", async ({ sock, commands }, message) => {
             buttons: [
               {
                 name: "quick_reply",
-                params: { display_text: "English", id: ".setlang en" },
+                params: { display_text: "English", id: "$setlang en" },
               },
               {
                 name: "quick_reply",
-                params: { display_text: "Español", id: ".setlang es" },
+                params: { display_text: "Español", id: "$setlang es" },
               },
             ],
           },
@@ -49,5 +50,6 @@ export default attachEvent("message", async ({ sock, commands }, message) => {
     user: users,
     config: settings,
     group: chats,
+    prefix: prefix!,
   });
 });

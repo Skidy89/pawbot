@@ -9,6 +9,7 @@ export type CommandContext = {
   user: users;
   config: settings;
   group: chats;
+  prefix: string;
 };
 
 export interface Command {
@@ -31,6 +32,7 @@ export interface Command {
     domain: Parameters<typeof containsUrl>[1];
     example: string;
   };
+  readonly needsQuoted: boolean;
   handler(ctx: CommandContext): unknown;
 }
 
@@ -61,6 +63,7 @@ export const defineCommand = (def: defCommand): Command => {
     isGroupOnly: def.isGroupOnly === true,
     isPrivateOnly: def.isPrivateOnly === true,
     isForSocketOnly: def.isForSocketOnly === true,
+    needsQuoted: def.needsQuoted === true,
     requiresDomain: {
       domain: domain?.domain || "",
       example: String(domain?.example || ""),

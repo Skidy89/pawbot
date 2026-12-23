@@ -8,17 +8,17 @@ import { logger } from "./logger";
     logger.reportError(`Failed to connect to database: ${err}`);
     process.exit(1);
   });
-
+  const ids = await socketManager.checkSessions();
   socketManager.register(...allEvents).registerCommands(...allCommands);
-  const w = await socketManager.initAll(["mainbot"]);
+  const w = await socketManager.initAll(ids.length ? ids : ["mainbot"]);
 
   process.on("SIGINT", async () => {
     if (!Array.isArray(w)) return;
     await Promise.all(
-      w.map((s) => {
+      w.map(async (s) => {
         if (!s) return;
         db.disconnect();
-        s.end();
+        await s.end();
       }),
     );
     process.exit(0);

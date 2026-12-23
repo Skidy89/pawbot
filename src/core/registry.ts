@@ -71,7 +71,6 @@ export interface CommandChecks {
   isBotAdmin(ctx: CommandContext): boolean | Promise<boolean>;
   isPrimaryBot(ctx: CommandContext): boolean | Promise<boolean>;
   isSocketUser(ctx: CommandContext): boolean | Promise<boolean>;
-  canDownload(ctx: CommandContext): boolean | Promise<boolean>;
 }
 
 const defaultChecks: CommandChecks = {
@@ -80,13 +79,13 @@ const defaultChecks: CommandChecks = {
   isBotAdmin: () => false,
   isPrimaryBot: () => true,
   isSocketUser: () => false,
-  canDownload: () => true,
 };
 
 export class CommandRegistry {
   readonly #commands = new Map<string, Command>();
   readonly #aliases = new Map<string, string>();
   readonly #checks: CommandChecks;
+  readonly #downloading = new Set<string>();
 
   constructor(
     guards: Partial<CommandChecks> = {},
@@ -104,7 +103,6 @@ export class CommandRegistry {
       isBotAdmin: guards.isBotAdmin ?? defaultChecks.isBotAdmin,
       isPrimaryBot: guards.isPrimaryBot ?? defaultChecks.isPrimaryBot,
       isSocketUser: guards.isSocketUser ?? defaultChecks.isSocketUser,
-      canDownload: guards.canDownload ?? defaultChecks.canDownload,
     };
   }
 
@@ -168,65 +166,106 @@ export class CommandRegistry {
   }
 
   async check(command: Command, ctx: CommandContext): Promise<boolean> {
-    const { m } = ctx;
+    const { m, sock } = ctx;
     const guards = this.#checks;
+    const language = ctx.user.language ?? "en";
 
     if (command.isForSocketOnly && !(await guards.isSocketUser(ctx))) {
-      //
       return false;
     }
 
     if (!command.bypassPrimaryBotCheck && !(await guards.isPrimaryBot(ctx))) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "CONFIGURE_PRIMARY_BOT",
+        args: { prefix: ctx.prefix, jid: sock.jid() },
+        opts: { quoted: m },
+      });
       return false;
     }
 
     if (command.isOwnerOnly && !(await guards.isOwner(ctx))) {
-      //
       return false;
     }
 
     if (command.isGroupOnly && !m.isGroup) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "GROUP_ONLY",
+        opts: { quoted: m },
+      });
+      return false;
+    }
+    if (command.needsQuoted && !m.quoted?.message) {
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "QUOTED_ONLY",
+        opts: { quoted: m },
+      });
       return false;
     }
 
     if (command.isPrivateOnly && m.isGroup) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "PRIVATE_ONLY",
+        opts: { quoted: m },
+      });
       return false;
     }
 
     if (command.isAdminOnly && !(await guards.isAdmin(ctx))) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "IS_ADMIN_ONLY",
+        opts: { quoted: m },
+      });
       return false;
     }
 
     if (command.needBotAdmin && !(await guards.isBotAdmin(ctx))) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "IS_BOT_ADMIN",
+        opts: { quoted: m },
+      });
       return false;
     }
 
     const mentions = m.mentionedJids.length;
 
     if (command.needMentions && mentions === 0) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "NEED_MENTIONS",
+        opts: { quoted: m },
+      });
       return false;
     }
 
     const manyMentions = command.manyMentions;
     if (manyMentions > 0 && mentions < manyMentions) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "NEED_MANY_MENTIONS",
+        args: { count: String(manyMentions) },
+        opts: { quoted: m },
+      });
       return false;
     }
 
     const domain = command.requiresDomain.domain;
     if (domain && !containsUrl(m.text, domain)) {
-      //
-      return false;
-    }
-
-    if (command.isLimitedDownload && !(await guards.canDownload(ctx))) {
-      //
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "DOMAIN_EXAMPLE",
+        args: {
+          prefix: ctx.prefix,
+          command: command.name,
+          domain: command.requiresDomain.example || domain,
+        },
+        opts: { quoted: m },
+      });
       return false;
     }
 
@@ -236,11 +275,34 @@ export class CommandRegistry {
   async execute(command: Command, ctx: CommandContext): Promise<boolean> {
     try {
       if (!(await this.check(command, ctx))) return false;
+      if (command.isLimitedDownload) return await this.onDownload(command, ctx);
       await command.handler(ctx);
       return true;
     } catch (error) {
       this.onError(error, command.name);
       return false;
+    }
+  }
+
+  private async onDownload(
+    command: Command,
+    ctx: CommandContext,
+  ): Promise<boolean> {
+    const user = ctx.m.senderJid;
+    if (this.#downloading.has(user)) {
+      await ctx.sock.sendTextWithLang(ctx.m.chat, {
+        language: ctx.user.language ?? "en",
+        key: "DOWNLOAD_LIMIT",
+        opts: { quoted: ctx.m },
+      });
+      return false;
+    }
+    this.#downloading.add(user);
+    try {
+      await command.handler(ctx);
+      return true;
+    } finally {
+      this.#downloading.delete(user);
     }
   }
 

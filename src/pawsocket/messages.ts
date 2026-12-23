@@ -1,4 +1,8 @@
-import { type IncomingMessage, proto } from "@skidy89/pawsocket";
+import {
+  areJidsSameUser,
+  type IncomingMessage,
+  proto,
+} from "@skidy89/pawsocket";
 import type { client } from "../core";
 
 export interface QuotedMessage extends proto.ContextInfo {
@@ -54,6 +58,12 @@ function mimetype(msg: proto.Message[MessageType]): string | null {
   return nonEmpty((msg as { mimetype?: unknown }).mimetype);
 }
 
+function mentionedJids(msg: proto.Message[MessageType]): string[] {
+  if (typeof msg !== "object" || msg === null) return [];
+  const { contextInfo } = msg as { contextInfo?: proto.ContextInfo | null };
+  return copyStrings(contextInfo?.mentionedJid);
+}
+
 function parseFlowId(paramsJson: unknown): string | null {
   if (typeof paramsJson !== "string") return null;
   try {
@@ -95,7 +105,7 @@ export function requestArgs(text: string | undefined): {
 function extractQuotedMessage(
   message: proto.Message[MessageType],
   chat: string,
-  selfJid?: string,
+  selfJids: readonly (string | undefined)[],
 ): QuotedMessage | undefined {
   if (!message || typeof message !== "object") return undefined;
   if (!("contextInfo" in message)) return undefined;
@@ -116,7 +126,7 @@ function extractQuotedMessage(
 
   const key: proto.MessageKey = {
     remoteJid: quotedChat,
-    fromMe: !!selfJid && sender === selfJid,
+    fromMe: selfJids.some((jid) => areJidsSameUser(sender, jid)),
     id,
     participant: contextInfo.participant,
   };
@@ -158,6 +168,7 @@ export class ParsedMessage {
     mentionedJids: string[],
     isGroup: boolean,
     senderJid: string,
+    private readonly selfJids: readonly (string | undefined)[],
   ) {
     this.type = type;
     this.text = text;
@@ -174,11 +185,10 @@ export class ParsedMessage {
     return this.raw.message;
   }
   get quoted() {
-    const key = this.raw.key;
     return extractQuotedMessage(
-      this.raw.message,
+      this.raw.message?.[this.type],
       this.chat,
-      key.senderJid || key.senderAlt || key.remoteJid,
+      this.selfJids,
     );
   }
 }
@@ -186,7 +196,7 @@ export class ParsedMessage {
 export const msmsg: (
   message: IncomingMessage,
   sock: client,
-) => ParsedMessage | undefined = (message) => {
+) => ParsedMessage | undefined = (message, sock) => {
   const content = message.message;
   const type = getContentType(content);
   if (!type) return;
@@ -197,14 +207,17 @@ export const msmsg: (
   const key = message.key;
   const chat = String(key.remoteJid ?? "");
   const senderJid = String(key.senderAlt || key.senderJid || chat);
+  const isGroup = chat.endsWith("@g.us");
+  const { me } = sock.auth.creds;
   return new ParsedMessage(
     message,
     type,
     text,
     chat,
     mimetype(msg),
-    copyStrings(content.extendedTextMessage?.contextInfo?.mentionedJid),
-    senderJid.endsWith("@g.us"),
+    mentionedJids(msg),
+    isGroup,
     senderJid,
+    [me?.id, me?.lid],
   );
 };

@@ -1,5 +1,5 @@
-import { defineCommand } from "../core/commands";
-import { fmt_lang } from "../lang";
+import { defineCommand } from "../../core/commands";
+import { fmt_lang } from "../../lang";
 
 export default defineCommand({
   name: "ping",
@@ -9,7 +9,7 @@ export default defineCommand({
     const msg = await sock.sendMessage(
       m.chat,
       { text: "ping!" },
-      { waitForAck: false, quoted: m },
+      { waitForAck: true, quoted: m },
     );
     const latency = Date.now() - d;
     await sock.editMessage(m.chat, msg.key, {

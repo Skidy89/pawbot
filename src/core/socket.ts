@@ -1,18 +1,31 @@
 import {
+  jidDecode,
   jidNormalizedUser,
+  normalizeMessageContent,
+  proto,
   Socket,
+  type MessageOpts,
   type SendMessageOpts,
   type SocketConfig,
 } from "@skidy89/pawsocket";
 import { mkdirSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { groupGuards } from "./guards";
 import { CommandRegistry, EventRegistry } from "./registry";
 import type { Command } from "./commands";
 import type { Lang } from "../lang/types";
 import { fmt_lang, type LangArgs, type SupportedLangs } from "../lang";
-import type { ParsedMessage } from "../pawsocket";
+import { getContentType, type ParsedMessage } from "../pawsocket";
 
 const SESSIONS_DIR = "./sessions";
+
+export function subbotId(jid: string): string {
+  return jidDecode(jid)?.user ?? jid;
+}
+export function isSubbotId(id: string): boolean {
+  return /^\d+$/.test(id);
+}
 
 export function jidType(jid: string): "@s.whatsapp.net" | "@lid" {
   return jid.length === 14 || jid.length >= 15 ? "@lid" : "@s.whatsapp.net";
@@ -76,6 +89,33 @@ class Client extends Socket {
   reply(m: ParsedMessage, text: string) {
     return this.sendText(m.chat, text, { quoted: m });
   }
+  async resendMessage(
+    jid: string,
+    message: proto.Message,
+    { mentions, ...opts }: MessageOpts & { mentions?: string[] } = {},
+  ) {
+    const copy = proto.Message.decode(proto.Message.encode(message).finish());
+    copy.messageContextInfo = undefined;
+
+    const content = normalizeMessageContent(copy) ?? copy;
+    let type = getContentType(content);
+    if (type === "conversation") {
+      content.extendedTextMessage = { text: content.conversation };
+      content.conversation = undefined;
+      type = "extendedTextMessage";
+    }
+    const inner = type && content[type];
+    if (!inner || typeof inner !== "object") {
+      throw new Error("Cannot resend a message without content");
+    }
+    const part = inner as { contextInfo?: proto.ContextInfo };
+    part.contextInfo = {
+      mentionedJid: mentions ?? [],
+      isForwarded: true,
+      forwardingScore: (part.contextInfo?.forwardingScore ?? 0) + 1,
+    };
+    return this.relayMessage(jid, copy, opts);
+  }
 }
 
 function makeSocket(options: SocketConfig) {
@@ -89,8 +129,11 @@ class SocketManager {
   readonly commands: CommandRegistry;
   constructor() {
     this.sockets = new Map();
-    this.commands = new CommandRegistry();
+    this.commands = new CommandRegistry(groupGuards);
     this.events = new EventRegistry(this.commands);
+  }
+  getSession(id: string) {
+    return this.sockets.get(id);
   }
   async init(id: string) {
     if (this.sockets.has(id)) return this.sockets.get(id);
@@ -112,6 +155,13 @@ class SocketManager {
     this.sockets.set(id, socket);
     await socket.connect();
     return socket;
+  }
+  async checkSessions(): Promise<string[]> {
+    mkdirSync(SESSIONS_DIR, { recursive: true });
+    const files = await readdir(SESSIONS_DIR);
+    return files.flatMap(
+      (file) => file.match(/^session\.(.+)\.db$/)?.[1] ?? [],
+    );
   }
   async initAll(ids: string[]) {
     return Promise.all(ids.map((id) => this.init(id)));

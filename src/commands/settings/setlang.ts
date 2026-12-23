@@ -1,19 +1,19 @@
-import { defineCommand } from "../core/commands";
-import { getUsers } from "../database";
-import type { Langs } from "../lang/types";
-import { requestArgs } from "../pawsocket";
+import { defineCommand } from "../../core/commands";
+import { getUsers } from "../../database";
+import type { Langs } from "../../lang/types";
+import { requestArgs } from "../../pawsocket";
 
 export default defineCommand({
   name: "setlang",
   description: "Set the language of the bot",
-  async handler({ sock, m, user }) {
+  async handler({ sock, m, user, prefix }) {
     const { query } = requestArgs(m.text);
     if (!query) {
-      // todo: remove placeholder
       await sock.sendTextWithLang(m.chat, {
-        key: "LANGUAGE_ERR",
-        language: "en",
-        args: { language: "en" },
+        key: "LANGUAGE_USAGE",
+        language: user.language ?? "en",
+        args: { prefix },
+        opts: { quoted: m },
       });
       return;
     }
@@ -21,8 +21,9 @@ export default defineCommand({
     if (!["en", "es"].includes(lang)) {
       await sock.sendTextWithLang(m.chat, {
         key: "LANGUAGE_ERR",
-        language: "en",
-        args: { language: "en" },
+        language: user.language ?? "en",
+        args: { language: lang },
+        opts: { quoted: m },
       });
       return;
     }

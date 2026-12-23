@@ -5,7 +5,7 @@
     "": {
       "name": "pawbot",
       "dependencies": {
-        "@skidy89/pawsocket": "^0.0.3",
+        "@skidy89/pawsocket": "0.0.6",
         "@skidy89/ssl.js": "^1.1.7",
         "lru-cache": "^11.6.6",
         "qrcode-terminal": "^0.12.0",
@@ -202,7 +202,7 @@
 
     "@rtsao/scc": ["@rtsao/scc@1.1.0", "", {}, "sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g=="],
 
-    "@skidy89/pawsocket": ["@skidy89/pawsocket@0.0.3", "", { "dependencies": { "@bufbuild/protobuf": "^2.17.0", "@napi-rs/image": "^1.16.1", "@skidy89/signal-protocol": "0.0.6", "long": "^5.3.2", "lru-cache": "^11.6.0", "qrcode-terminal": "^0.12.0" }, "peerDependencies": { "typescript": "^7" } }, "sha512-yc+3z+2i6QqasLKqfBS56wpziNZ2hntPuU1E5+fv2Ft5KAu4qCOoiQ7fGQkLmm7+yJ4dBHPSYkWNSxQ+ZnEMSw=="],
+    "@skidy89/pawsocket": ["@skidy89/pawsocket@0.0.6", "", { "dependencies": { "@bufbuild/protobuf": "^2.17.0", "@napi-rs/image": "^1.16.1", "@skidy89/signal-protocol": "0.0.6", "long": "^5.3.2", "lru-cache": "^11.6.0", "qrcode-terminal": "^0.12.0" }, "peerDependencies": { "typescript": "^7" } }, "sha512-qWEh9n3OuvStCaw+r6pyiqKJIYGxb+7Ys0hIJwtor5v2q9GETjMoa8V1WGc5U9/JYRtROmpPQR0uNLbIec6PUw=="],
 
     "@skidy89/signal-protocol": ["@skidy89/signal-protocol@0.0.6", "", {}, "sha512-BDSjwVYV7hc8eYgssMVI92oCA4eiTKE9wqRvBHrI3mnjcWeS58v3edlQzp+pToJDIZ9STI3z15uD5IT1yr5oOQ=="],
 
@@ -727,8 +727,6 @@
     "@keyv/bigmap/hashery": ["hashery@1.5.1", "", { "dependencies": { "hookified": "^1.15.0" } }, "sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ=="],
 
     "@keyv/bigmap/hookified": ["hookified@1.15.1", "", {}, "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg=="],
-
-    "@skidy89/pawsocket/lru-cache": ["lru-cache@11.6.4", "", {}, "sha512-DGhmmNO2DWLt3F78HM4TyqPfT3sFdQMOwqKvDRqdLfBPBnPeyGrXi+haxlZqTEKiyHO0RPNnlJVs5DrqvTAg+w=="],
 
     "eslint-import-resolver-node/debug": ["debug@3.2.7", "", { "dependencies": { "ms": "^2.1.1" } }, "sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ=="],
 

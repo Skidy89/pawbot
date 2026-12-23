@@ -6,3 +6,51 @@ PING="Pong!
 LANGUAGE_SET="Idioma establecido a {language}"
 LANGUAGE_ERR="Error al establecer el idioma a {language}
 prueba con otro idioma"
+LANGUAGE_USAGE="Indica un idioma: en, es
+ejemplo:
+{prefix}setlang es"
+
+SYSTEM="
+Informacion Del Sistema
+usado: {heap}mb/{heapTotal}mb
+rss: {rss}mb
+CPU: {cpu}%
+WaVersion: {WAversion}
+corriendo en pawsocket v{pawVersion}
+"
+
+CONFIGURE_PRIMARY_BOT="Para usar este comando, primero debes configurar un bot principal usando el siguiente comando:
+{prefix}setprimarybot {jid}"
+
+
+GROUP_ONLY="Este comando solo puede ser usado en grupos."
+PRIVATE_ONLY="Este comando solo puede ser usado en chats privados."
+IS_ADMIN_ONLY="Este comando solo puede ser usado por admin del grupo."
+IS_BOT_ADMIN="Este comando solo puede ser usado si el bot es admin del grupo."
+NEED_MENTIONS="Necesitas mencionar a alguien para usar este comando."
+NEED_MANY_MENTIONS="Necesitas mencionar al menos {count} personas para usar este comando."
+DOMAIN_EXAMPLE="lo usaste mal!!
+ejemplo:
+{prefix}{command} {domain}"
+
+DOWNLOAD_LIMIT="Solo puedes descargar un archivo a la vez, espera a que termine la descarga actual."
+QUOTED_ONLY="Necesitas responder a un mensaje para usar este comando."
+
+SUBBOT_INSTRUCTIONS="Bienvenido al sistema de subbots!
+pronto recibiras un codigo de 8 digitos
+que debes de hacer?
+- copiar el codigo
+- toca este link para ir a dispositivos vinculados
+https://wa.me/settings/linked_devices#
+- toca en vincular con el numero de telefono
+- pega el codigo de 8 digitos
+- espera a que el bot se conecte y listo!
+"
+
+SUBBOT_CONNECTED="Subbot conectado correctamente!
+prueba enviando el comando {prefix}ping para ver si funciona correctamente!"
+ERR="Error: {error}"
+SUCCESS="Hecho!"
+SUBBOT_TIMEOUT="Tiempo de espera agotado, por favor intenta nuevamente."
+SUBBOT_ALREADY_EXISTS="Ya tienes un subbot configurado."
+SUBBOT_TIMEOUT_WAIT="Por favor espera a que el codigo expire antes de intentar nuevamente."

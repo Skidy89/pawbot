@@ -11,3 +11,79 @@ LANGUAGE_SET="Language set to {language}"
 // @source-hash LANGUAGE_ERR 27017d0ca0e320a89eb732595d7abb1597eb05f627a71abe50a45bd991954916
 LANGUAGE_ERR="Error setting language to {language}
 try another language"
+
+// @source-hash LANGUAGE_USAGE 28a3fe2ca96cf28550ae98dd1eca047738f0e347d89357c6a4dcf955a7266fec
+LANGUAGE_USAGE="Specify a language: en, es
+example:
+{prefix}setlang en"
+
+// @source-hash SYSTEM 22e33caa0cb51ca1b9553189971ed2757f309aa0d110f821855d253a40db76b8
+SYSTEM="System Information
+used: {heap}mb/{heapTotal}mb
+rss: {rss}mb
+CPU: {cpu}%
+WaVersion: {WAversion}
+running on pawsocket v{pawVersion}"
+
+// @source-hash CONFIGURE_PRIMARY_BOT 6b25d3b51aebf608a46f4d3f4f2585b97b2b2de49ee189445a86c9b6d6ad18f6
+CONFIGURE_PRIMARY_BOT="To use this command, you must first configure a main bot using the following command:
+{prefix}setprimarybot {jid}"
+
+// @source-hash GROUP_ONLY 41aa5a5c148206605924e82784e88376b5f0479dfef483677a30dfd67f4a995d
+GROUP_ONLY="This command can only be used in groups."
+
+// @source-hash PRIVATE_ONLY 266738fb064df169d0d93981f6158448617dc2ef0ebd7dd522277c5ef76bc1c6
+PRIVATE_ONLY="This command can only be used in private chats."
+
+// @source-hash IS_ADMIN_ONLY 09f67862fe011a67faad5ffa4c72ae3e4852d30c51e9652b20d587193862e7f8
+IS_ADMIN_ONLY="This command can only be used by the group admin."
+
+// @source-hash IS_BOT_ADMIN a83ec0e242cf715dc942ec3db8001eb110854958a4a4863e0b02e5e400ffcda5
+IS_BOT_ADMIN="This command can only be used if the bot is an admin of the group."
+
+// @source-hash NEED_MENTIONS 6bf947f62aad1cfcac723af6b5af82bfd9731078f396ca0027dd078609c08ce7
+NEED_MENTIONS="You need to mention someone to use this command."
+
+// @source-hash NEED_MANY_MENTIONS f429ead94ca46b38a825c0f7fef047e406dd654692ad7b98335721ec6cb8a42f
+NEED_MANY_MENTIONS="You need to mention at least {count} people to use this command."
+
+// @source-hash DOMAIN_EXAMPLE 08439557f53f376b4331aeac1ecf7acbc48e63689e22d242459d08a9f7282959
+DOMAIN_EXAMPLE="you used it wrong!!
+example:
+{prefix}{command} {domain}"
+
+// @source-hash DOWNLOAD_LIMIT b764b25e2ede64cc5aa4dbf3f37276cf0f19a221a958729ba38138285ef9647d
+DOWNLOAD_LIMIT="You can only download one file at a time, wait for the current download to finish."
+
+// @source-hash QUOTED_ONLY 6b8899548b6b01dc3399ff421bd95bb27c87901de15f18ba62ebbeb0496887df
+QUOTED_ONLY="You need to reply to a message to use this command."
+
+// @source-hash SUBBOT_INSTRUCTIONS 3de3fa00c9a75669782297fb8f041fea7b3f6b6f2706f2b904ec2a679055a151
+SUBBOT_INSTRUCTIONS="Welcome to the subbot system!
+You will soon receive an 8 digit code
+what should you do?
+- copy the code
+- tap this link to go to linked devices
+https://wa.me/settings/linked_devices#
+- tap on link with the phone number
+- paste the 8 digit code
+- wait for the bot to connect and that's it!"
+
+// @source-hash SUBBOT_CONNECTED c0b799799cbe5170cebb5f77c566b860af76f584cb2b92dd7f96d95abcd0d87b
+SUBBOT_CONNECTED="Subbot connected successfully!
+try sending the command {prefix}ping to see if it works correctly!"
+
+// @source-hash ERR 51ac2e272de0cdc5a721f659208f9bf9377c8675f2e1677a39fc2b6ebead0465
+ERR="Error: {error}"
+
+// @source-hash SUCCESS 336d309b65d565e175082fe8e56bcd0fa84d92af6a50aff7a8c3ac8176c00684
+SUCCESS="Made!"
+
+// @source-hash SUBBOT_TIMEOUT f43a4f85db39c2c254fd30c2b0dcf98b225489448e5b383fe2cc0f917ebda167
+SUBBOT_TIMEOUT="Timed out, please try again."
+
+// @source-hash SUBBOT_ALREADY_EXISTS aea4264d46382c1c85944e7c71b22d4ab656843e56f02c22f6671cf7659a9160
+SUBBOT_ALREADY_EXISTS="You already have a subbot configured."
+
+// @source-hash SUBBOT_TIMEOUT_WAIT 80e94d279564a32e4e46b038cf9420b72a5ceadeada9c24295f2d362571dcf67
+SUBBOT_TIMEOUT_WAIT="Please wait for the code to expire before trying again."

@@ -3,25 +3,92 @@
 
 /* eslint-disable */
 export interface Lang {
-  /** Language set to {language} */
+  /** Tiempo de espera agotado, por favor intenta nuevamente. */
+  SUBBOT_TIMEOUT: string;
+  /**
+   * Indica un idioma: en, es
+   * ejemplo:
+   * {prefix}setlang es
+   */
+  LANGUAGE_USAGE: (args: { prefix: string }) => string;
+  /**
+   * Bienvenido al sistema de subbots!
+   * pronto recibiras un codigo de 8 digitos
+   * que debes de hacer?
+   * - copiar el codigo
+   * - toca este link para ir a dispositivos vinculados
+   * https://wa.me/settings/linked_devices#
+   * - toca en vincular con el numero de telefono
+   * - pega el codigo de 8 digitos
+   * - espera a que el bot se conecte y listo!
+   */
+  SUBBOT_INSTRUCTIONS: string;
+  /** Idioma establecido a {language} */
   LANGUAGE_SET: (args: { language: string }) => string;
-  /** Command not found. */
-  COMMAND_NOT_FOUND: string;
+  /** Ya tienes un subbot configurado. */
+  SUBBOT_ALREADY_EXISTS: string;
+  /**
+   * Error al establecer el idioma a {language}
+   * prueba con otro idioma
+   */
+  LANGUAGE_ERR: (args: { language: string }) => string;
+  /** Este comando solo puede ser usado en grupos. */
+  GROUP_ONLY: string;
+  /** Este comando solo puede ser usado en chats privados. */
+  PRIVATE_ONLY: string;
+  /** Este comando solo puede ser usado si el bot es admin del grupo. */
+  IS_BOT_ADMIN: string;
+  /** Solo puedes descargar un archivo a la vez, espera a que termine la descarga actual. */
+  DOWNLOAD_LIMIT: string;
   /**
    * Pong!
    * {ms}ms
    */
   PING: (args: { ms: string }) => string;
+  /** Comando no encontrado. */
+  COMMAND_NOT_FOUND: string;
   /**
-   * Error setting language to {language}
-   * try another language
+   * Subbot conectado correctamente!
+   * prueba enviando el comando {prefix}ping para ver si funciona correctamente!
    */
-  LANGUAGE_ERR: (args: { language: string }) => string;
+  SUBBOT_CONNECTED: (args: { prefix: string }) => string;
+  /** Este comando solo puede ser usado por admin del grupo. */
+  IS_ADMIN_ONLY: string;
+  /** Por favor espera a que el codigo expire antes de intentar nuevamente. */
+  SUBBOT_TIMEOUT_WAIT: string;
+  /**
+   * Para usar este comando, primero debes configurar un bot principal usando el siguiente comando:
+   * {prefix}setprimarybot {jid}
+   */
+  CONFIGURE_PRIMARY_BOT: (args: { prefix: string; jid: string }) => string;
+  /**
+   * lo usaste mal!!
+   * ejemplo:
+   * {prefix}{command} {domain}
+   */
+  DOMAIN_EXAMPLE: (args: {
+    prefix: string;
+    command: string;
+    domain: string;
+  }) => string;
+  /** Hecho! */
+  SUCCESS: string;
+  /** Necesitas mencionar a alguien para usar este comando. */
+  NEED_MENTIONS: string;
+  /** Necesitas responder a un mensaje para usar este comando. */
+  QUOTED_ONLY: string;
+  /** Necesitas mencionar al menos {count} personas para usar este comando. */
+  NEED_MANY_MENTIONS: (args: { count: string }) => string;
+  /**
+   */
+  SYSTEM: string;
+  /** Error: {error} */
+  ERR: (args: { error: string }) => string;
 }
 
 export interface Langs {
-  en: Lang;
   es: Lang;
+  en: Lang;
 }
 
 export const langs: Langs;
