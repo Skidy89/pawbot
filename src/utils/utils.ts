@@ -26,17 +26,23 @@ export function containsUrl(text: string, domain: string): boolean {
 
   while (offset < normalizedText.length) {
     const start = normalizedText.indexOf("http", offset);
-    if (start < 0) return false;
+    if (start < 0) {
+      return false;
+    }
 
     let hostStart = start + 4;
-    if (normalizedText.startsWith("s://", hostStart)) hostStart += 4;
-    else if (normalizedText.startsWith("://", hostStart)) hostStart += 3;
-    else {
+    if (normalizedText.startsWith("s://", hostStart)) {
+      hostStart += 4;
+    } else if (normalizedText.startsWith("://", hostStart)) {
+      hostStart += 3;
+    } else {
       offset = start + 1;
       continue;
     }
 
-    if (normalizedText.startsWith("www.", hostStart)) hostStart += 4;
+    if (normalizedText.startsWith("www.", hostStart)) {
+      hostStart += 4;
+    }
     let hostEnd = hostStart;
     while (
       hostEnd < normalizedText.length &&
@@ -50,4 +56,9 @@ export function containsUrl(text: string, domain: string): boolean {
     offset = hostEnd;
   }
   return false;
+}
+type Nullish = null | undefined;
+
+export function isNullish(value: unknown): value is Nullish {
+  return value === null || value === undefined;
 }

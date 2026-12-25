@@ -13,16 +13,20 @@ import { logger } from "./logger";
   const w = await socketManager.initAll(ids.length ? ids : ["mainbot"]);
 
   process.on("SIGINT", async () => {
-    if (!Array.isArray(w)) return;
+    if (!Array.isArray(w)) {
+      return;
+    }
     await Promise.all(
       w.map(async (s) => {
-        if (!s) return;
+        if (!s) {
+          return;
+        }
         db.disconnect();
         await s.end();
       }),
     );
     process.exit(0);
   });
-})().catch((error) => {
-  throw new Error(`Error during initialization: ${error}`);
+})().catch((error: unknown) => {
+  throw new Error(`Error during initialization: ${String(error)}`);
 });

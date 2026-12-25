@@ -1,7 +1,8 @@
-import type { containsUrl } from "../utils";
+import { isNullish, type containsUrl } from "../utils";
 import type { ParsedMessage } from "../pawsocket";
 import type { client } from "./socket";
 import type { chats, settings, users } from "../database";
+import type { SupportedLangs } from "../lang";
 
 export type CommandContext = {
   sock: client;
@@ -9,6 +10,7 @@ export type CommandContext = {
   user: users;
   config: settings;
   group: chats;
+  language: SupportedLangs;
   prefix: string;
 };
 
@@ -41,8 +43,12 @@ export type defCommand = Pick<Command, "name" | "handler"> &
 
 function copyAliases(list: readonly string[] | undefined): string[] {
   const out: string[] = [];
-  if (!list) return out;
-  for (let i = 0; i < list.length; i++) out.push(String(list[i]));
+  if (!list) {
+    return out;
+  }
+  for (let i = 0; i < list.length; i++) {
+    out.push(String(list[i]));
+  }
   return out;
 }
 
@@ -50,8 +56,10 @@ export const defineCommand = (def: defCommand): Command => {
   const domain = def.requiresDomain;
   return {
     type: "command",
-    name: String(def.name || ""),
-    description: def.description ? String(def.description) : undefined,
+    name: String(def.name),
+    description: isNullish(def.description)
+      ? undefined
+      : String(def.description),
     alias: copyAliases(def.alias),
     needMentions: def.needMentions === true,
     manyMentions: Number(def.manyMentions) || 0,
@@ -65,8 +73,8 @@ export const defineCommand = (def: defCommand): Command => {
     isForSocketOnly: def.isForSocketOnly === true,
     needsQuoted: def.needsQuoted === true,
     requiresDomain: {
-      domain: domain?.domain || "",
-      example: String(domain?.example || ""),
+      domain: isNullish(domain?.domain) ? "" : String(domain.domain),
+      example: isNullish(domain?.example) ? "" : String(domain.example),
     },
     handler: def.handler,
   };

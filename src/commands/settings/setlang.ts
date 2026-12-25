@@ -2,13 +2,14 @@ import { defineCommand } from "../../core/commands";
 import { getUsers } from "../../database";
 import type { Langs } from "../../lang/types";
 import { requestArgs } from "../../pawsocket";
+import { isNullish } from "../../utils";
 
 export default defineCommand({
   name: "setlang",
   description: "Set the language of the bot",
   async handler({ sock, m, user, prefix }) {
     const { query } = requestArgs(m.text);
-    if (!query) {
+    if (isNullish(query) || query === undefined) {
       await sock.sendTextWithLang(m.chat, {
         key: "LANGUAGE_USAGE",
         language: user.language ?? "en",

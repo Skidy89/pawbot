@@ -28,12 +28,13 @@ const handlers = new Map<keyof Events, Set<AnyHandler>>([
 function handlersOf<K extends keyof Events>(
   event: K,
 ): Set<Handler<K>> | undefined {
-  return handlers.get(event) as Set<Handler<K>> | undefined;
+  return handlers.get(event);
 }
 
 export class Dispatcher {
   static on<K extends keyof Events>(event: K, fn: Handler<K>) {
     handlersOf(event)?.add(fn);
+    return void 0;
   }
   static once<K extends keyof Events>(event: K, fn: (data: Events[K]) => void) {
     const wrapper = (data: Events[K]) => {
@@ -51,7 +52,9 @@ export class Dispatcher {
   static emit<K extends keyof Events>(event: K, data: Events[K]) {
     const set = handlersOf(event);
 
-    if (!set?.size) return;
+    if (!set?.size) {
+      return;
+    }
 
     for (const fn of set) {
       queueMicrotask(() => {

@@ -8,4 +8,12 @@ import command4 from "./info/system.ts";
 import command5 from "./settings/setlang.ts";
 import command6 from "./subbots/code.ts";
 
-export const allCommands = [command0, command1, command2, command3, command4, command5, command6];
+export const allCommands = [
+  command0,
+  command1,
+  command2,
+  command3,
+  command4,
+  command5,
+  command6,
+];

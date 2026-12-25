@@ -39,9 +39,13 @@ export class BaseRepository<K extends TableName> {
 
   get(id: string): Readonly<TableMap[K]> {
     const cached = this.cache.get(id);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
 
-    if (this.pending.has(id)) this.flush();
+    if (this.pending.has(id)) {
+      this.flush();
+    }
 
     let row = db
       .getInstance()
@@ -61,7 +65,9 @@ export class BaseRepository<K extends TableName> {
   }
 
   has(id: string): boolean {
-    if (this.cache.has(id) || this.pending.has(id)) return true;
+    if (this.cache.has(id) || this.pending.has(id)) {
+      return true;
+    }
     return (
       db
         .getInstance()
@@ -72,14 +78,23 @@ export class BaseRepository<K extends TableName> {
 
   update(id: string, fields: Partial<Omit<TableMap[K], "id">>): void {
     const patch = this.toPatch(fields);
-    if (patch.size === 0) return;
+    if (patch.size === 0) {
+      return;
+    }
 
     const current = this.cache.peek(id);
-    if (current) this.cache.set(id, applyPatch(current, patch));
+    if (current) {
+      this.cache.set(id, applyPatch(current, patch));
+    }
 
     const queued = this.pending.get(id);
-    if (queued) for (const [k, v] of patch) queued.set(k, v);
-    else this.pending.set(id, patch);
+    if (queued) {
+      for (const [k, v] of patch) {
+        queued.set(k, v);
+      }
+    } else {
+      this.pending.set(id, patch);
+    }
 
     if (!this.timer) {
       this.timer = setTimeout(() => this.flush(), this.flushMs);
@@ -92,12 +107,16 @@ export class BaseRepository<K extends TableName> {
       clearTimeout(this.timer);
       this.timer = null;
     }
-    if (this.pending.size === 0 || !db.isConnected) return;
+    if (this.pending.size === 0 || !db.isConnected) {
+      return;
+    }
 
     const batch = [...this.pending];
     this.pending.clear();
     db.getInstance().transaction(() => {
-      for (const [id, patch] of batch) this.write(id, patch);
+      for (const [id, patch] of batch) {
+        this.write(id, patch);
+      }
     })();
   }
 
@@ -115,9 +134,13 @@ export class BaseRepository<K extends TableName> {
   }
 
   insertMany(rows: readonly TableMap[K][]): void {
-    if (rows.length === 0) return;
+    if (rows.length === 0) {
+      return;
+    }
     db.getInstance().transaction(() => {
-      for (const row of rows) this.insert(row);
+      for (const row of rows) {
+        this.insert(row);
+      }
     })();
   }
 
@@ -141,7 +164,9 @@ export class BaseRepository<K extends TableName> {
   private toPatch(fields: object): Patch {
     const patch: Patch = new Map();
     for (const [k, v] of Object.entries(fields)) {
-      if (k !== "id" && this.columns.has(k)) patch.set(k, sanitizeValue(v));
+      if (k !== "id" && this.columns.has(k)) {
+        patch.set(k, sanitizeValue(v));
+      }
     }
     return patch;
   }

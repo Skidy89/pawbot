@@ -8,7 +8,9 @@ export default defineCommand({
   isAdminOnly: true,
   async handler({ sock, m }) {
     const { quoted } = m;
-    if (!quoted) return;
+    if (!quoted) {
+      return;
+    }
     const { participants } = await sock.groups.get(m.chat);
     await sock.resendMessage(m.chat, quoted.message, {
       mentions: participants.map((p) => p.jid),

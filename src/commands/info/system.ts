@@ -6,14 +6,14 @@ function toMb(bytes: number): string {
 export default defineCommand({
   name: "system",
   description: "Show memory, CPU and version info",
-  async handler({ sock, m, user }) {
+  async handler({ sock, m, language }) {
     const { heapUsed, heapTotal, rss } = process.memoryUsage();
     const cpuUsage = process.cpuUsage();
     const cpuPercent = ((cpuUsage.user + cpuUsage.system) / 1000000).toFixed(2);
-    const waVersion = await sock.config.version.join(", ");
+    const waVersion = sock.config.version.join(", ");
     const pawVersion = "0.0.5";
     await sock.sendTextWithLang(m.chat, {
-      language: user.language!,
+      language: language,
       key: "SYSTEM",
       args: {
         heap: toMb(heapUsed),

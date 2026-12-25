@@ -1,9 +1,7 @@
-import {
-  areJidsSameUser,
-  type IncomingMessage,
-  proto,
-} from "@skidy89/pawsocket";
+import type { MessageKey, proto } from "@skidy89/pawsocket";
+import { areJidsSameUser, type IncomingMessage } from "@skidy89/pawsocket";
 import type { client } from "../core";
+import { isNullish } from "../utils";
 
 export interface QuotedMessage extends proto.ContextInfo {
   id: string;
@@ -17,30 +15,41 @@ export interface QuotedMessage extends proto.ContextInfo {
   text: string | null;
 }
 type MessageType = keyof proto.Message;
+
+function keysOf<T extends object>(value: T): Extract<keyof T, string>[] {
+  const keys: Extract<keyof T, string>[] = [];
+  for (const key in value) {
+    if (Object.hasOwn(value, key)) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+
 export function getContentType(
   content: proto.Message | null | undefined,
 ): MessageType | undefined {
-  if (!content) return undefined;
+  if (!content) {
+    return undefined;
+  }
 
-  const keys = Object.keys(content) as MessageType[];
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i]!;
-    if (key === "senderKeyDistributionMessage") continue;
-    if (key === "conversation" || key.includes("Message")) return key;
+  for (const key of keysOf(content)) {
+    if (key === "senderKeyDistributionMessage") {
+      continue;
+    }
+    if (key === "conversation" || key.includes("Message")) {
+      return key;
+    }
   }
 
   return undefined;
 }
-type jsonText = {
-  text?: unknown;
-  caption?: unknown;
-  contentText?: unknown;
-  selectedButtonId?: unknown;
-  selectedId?: unknown;
-  singleSelectReply?: { selectedRowId?: unknown } | null;
-  hydratedTemplate?: { hydratedContentText?: unknown } | null;
-  nativeFlowResponseMessage?: { paramsJson?: unknown } | null;
-};
+
+function field(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null
+    ? Reflect.get(value, key)
+    : undefined;
+}
 
 function nonEmpty(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
@@ -48,27 +57,51 @@ function nonEmpty(value: unknown): string | null {
 
 function copyStrings(list: readonly unknown[] | null | undefined): string[] {
   const out: string[] = [];
-  if (!list) return out;
-  for (let i = 0; i < list.length; i++) out.push(String(list[i]));
+  if (!list) {
+    return out;
+  }
+  for (let i = 0; i < list.length; i++) {
+    out.push(String(list[i]));
+  }
   return out;
 }
 
 function mimetype(msg: proto.Message[MessageType]): string | null {
-  if (typeof msg !== "object" || msg === null) return null;
-  return nonEmpty((msg as { mimetype?: unknown }).mimetype);
+  if (typeof msg !== "object") {
+    return null;
+  }
+  if (!("mimetype" in msg)) {
+    return null;
+  }
+  return nonEmpty(msg.mimetype);
 }
 
-function mentionedJids(msg: proto.Message[MessageType]): string[] {
-  if (typeof msg !== "object" || msg === null) return [];
-  const { contextInfo } = msg as { contextInfo?: proto.ContextInfo | null };
-  return copyStrings(contextInfo?.mentionedJid);
+function mentionedJid(msg: proto.Message[MessageType]): string[] {
+  if (typeof msg !== "object") {
+    return [];
+  }
+  if (!("contextInfo" in msg)) {
+    return [];
+  }
+  const { contextInfo } = msg;
+  if (isNullish(contextInfo)) {
+    return [];
+  }
+  if (!("mentionedJid" in contextInfo)) {
+    return [];
+  }
+  return copyStrings(contextInfo.mentionedJid);
 }
 
 function parseFlowId(paramsJson: unknown): string | null {
-  if (typeof paramsJson !== "string") return null;
+  if (typeof paramsJson !== "string") {
+    return null;
+  }
   try {
     const parsed: unknown = JSON.parse(paramsJson);
-    if (typeof parsed !== "object" || parsed === null) return null;
+    if (typeof parsed !== "object" || parsed === null) {
+      return null;
+    }
     return nonEmpty((parsed as { id?: unknown }).id);
   } catch {
     return null;
@@ -76,29 +109,37 @@ function parseFlowId(paramsJson: unknown): string | null {
 }
 
 function extractText(message: proto.Message[MessageType]): string | null {
-  if (typeof message === "string") return message;
-  if (typeof message !== "object" || message === null) return null;
-  const fields = message as jsonText;
+  if (typeof message === "string") {
+    return message;
+  }
   return (
-    nonEmpty(fields.text) ??
-    nonEmpty(fields.caption) ??
-    nonEmpty(fields.contentText) ??
-    nonEmpty(fields.selectedButtonId) ??
-    nonEmpty(fields.selectedId) ??
-    nonEmpty(fields.singleSelectReply?.selectedRowId) ??
-    nonEmpty(fields.hydratedTemplate?.hydratedContentText) ??
-    parseFlowId(fields.nativeFlowResponseMessage?.paramsJson)
+    nonEmpty(field(message, "text")) ??
+    nonEmpty(field(message, "caption")) ??
+    nonEmpty(field(message, "contentText")) ??
+    nonEmpty(field(message, "selectedButtonId")) ??
+    nonEmpty(field(message, "selectedId")) ??
+    nonEmpty(field(field(message, "singleSelectReply"), "selectedRowId")) ??
+    nonEmpty(
+      field(field(message, "hydratedTemplate"), "hydratedContentText"),
+    ) ??
+    parseFlowId(
+      field(field(message, "nativeFlowResponseMessage"), "paramsJson"),
+    )
   );
 }
 export function requestArgs(text: string | undefined): {
   args: string[];
   query: string | null;
 } {
-  if (!text) return { args: [], query: null };
+  if (text === undefined) {
+    return { args: [], query: null };
+  }
   const spaceIndex = text.indexOf(" ");
   if (spaceIndex !== -1) {
     const trimmed = text.slice(spaceIndex + 1).trim();
-    if (trimmed) return { args: trimmed.split(" "), query: trimmed };
+    if (trimmed) {
+      return { args: trimmed.split(" "), query: trimmed };
+    }
   }
   return { args: [], query: null };
 }
@@ -107,21 +148,26 @@ function extractQuotedMessage(
   chat: string,
   selfJids: readonly (string | undefined)[],
 ): QuotedMessage | undefined {
-  if (!message || typeof message !== "object") return undefined;
-  if (!("contextInfo" in message)) return undefined;
-  const contextInfo = (message as { contextInfo?: proto.ContextInfo })
-    .contextInfo;
+  if (isNullish(message) || typeof message !== "object") {
+    return undefined;
+  }
+  if (!("contextInfo" in message)) {
+    return undefined;
+  }
+  const contextInfo = message.contextInfo;
   const quoted = contextInfo?.quotedMessage;
-  if (!contextInfo || !quoted) return undefined;
+  if (isNullish(contextInfo) || isNullish(quoted)) {
+    return undefined;
+  }
 
   const type = getContentType(quoted);
-  if (!type) return undefined;
+  if (!type) {
+    return undefined;
+  }
   const msg = quoted[type];
-  if (msg === undefined || msg === null) return undefined;
-
   const id = contextInfo.stanzaId ?? "";
-  const quotedChat = contextInfo.remoteJid || chat;
-  const sender = contextInfo.participant || quotedChat;
+  const quotedChat = contextInfo.remoteJid ?? chat;
+  const sender = contextInfo.participant ?? quotedChat;
   const ext = mimetype(msg);
 
   const key: proto.MessageKey = {
@@ -178,15 +224,15 @@ export class ParsedMessage {
     this.isGroup = isGroup;
     this.senderJid = senderJid;
   }
-  get key() {
+  get key(): MessageKey {
     return this.raw.key;
   }
-  get message() {
+  get message(): proto.Message {
     return this.raw.message;
   }
-  get quoted() {
+  get quoted(): QuotedMessage | undefined {
     return extractQuotedMessage(
-      this.raw.message?.[this.type],
+      this.raw.message[this.type],
       this.chat,
       this.selfJids,
     );
@@ -199,14 +245,17 @@ export const msmsg: (
 ) => ParsedMessage | undefined = (message, sock) => {
   const content = message.message;
   const type = getContentType(content);
-  if (!type) return;
+  if (!type) {
+    return undefined;
+  }
   const msg = content[type];
-  if (!msg) return;
   const text = extractText(msg);
-  if (!text) return;
+  if (text === null) {
+    return undefined;
+  }
   const key = message.key;
-  const chat = String(key.remoteJid ?? "");
-  const senderJid = String(key.senderAlt || key.senderJid || chat);
+  const chat = key.remoteJid;
+  const senderJid = key.senderAlt ?? key.senderJid;
   const isGroup = chat.endsWith("@g.us");
   const { me } = sock.auth.creds;
   return new ParsedMessage(
@@ -215,7 +264,7 @@ export const msmsg: (
     text,
     chat,
     mimetype(msg),
-    mentionedJids(msg),
+    mentionedJid(msg),
     isGroup,
     senderJid,
     [me?.id, me?.lid],

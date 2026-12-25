@@ -5,13 +5,19 @@ import { msmsg } from "../pawsocket";
 const prefix_charcodes = new Set([36]); // $
 export default attachEvent("message", async ({ sock, commands }, message) => {
   const m = msmsg(message, sock);
-  if (!m) return;
+  if (!m) {
+    return;
+  }
   const text = m.text;
-  if (text.length === 0 || !text) return;
+  if (text.length === 0 || !text) {
+    return;
+  }
   const chat = m.chat;
   const user = m.senderJid;
   logger.log(`Received message from ${chat} of ${user}: ${text}`);
-  if (!prefix_charcodes.has(text.charCodeAt(0))) return;
+  if (!prefix_charcodes.has(text.charCodeAt(0))) {
+    return;
+  }
   const { users, chats, settings } = FromDatabase({
     jid: user,
     chat,
@@ -44,12 +50,14 @@ export default attachEvent("message", async ({ sock, commands }, message) => {
     );
     return;
   }
+  const language = users.language ?? "en";
   await commands.dispatch(text, {
     sock,
     m,
     user: users,
+    language,
     config: settings,
     group: chats,
-    prefix: prefix!,
+    prefix: prefix ?? "$",
   });
 });

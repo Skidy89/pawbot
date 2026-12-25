@@ -14,8 +14,18 @@ export function sanitizeValue(v: unknown): SQLQueryBindings {
     case "undefined":
       return null;
     case "object":
-      if (v === null || v instanceof Uint8Array) return v;
+      if (v === null || v instanceof Uint8Array) {
+        return v;
+      }
       return JSON.stringify(v);
+    case "string":
+      return v;
+    case "symbol":
+      return String(v);
+    case "bigint":
+      return Number(v);
+    case "function":
+      return String(v);
     default:
       return v as SQLQueryBindings;
   }
@@ -23,7 +33,9 @@ export function sanitizeValue(v: unknown): SQLQueryBindings {
 
 export function sanitizeObject<T extends object>(obj: T): T {
   const entries = Object.entries(obj);
-  for (const entry of entries) entry[1] = sanitizeValue(entry[1]);
+  for (const entry of entries) {
+    entry[1] = sanitizeValue(entry[1]);
+  }
   return Object.fromEntries(entries) as T;
 }
 
@@ -39,7 +51,9 @@ export class DatabaseService {
   ) {}
 
   async connect(): Promise<void> {
-    if (this.db) return;
+    if (this.db) {
+      return;
+    }
     const dir = path.join(process.cwd(), this.dir);
     await mkdir(dir, { recursive: true });
 
@@ -54,8 +68,12 @@ export class DatabaseService {
     db.run("PRAGMA temp_store = MEMORY");
 
     db.transaction(() => {
-      for (const sql of Object.values(TABLES)) db.run(sql);
-      for (const sql of indexes) db.run(sql);
+      for (const sql of Object.values(TABLES)) {
+        db.run(sql);
+      }
+      for (const sql of indexes) {
+        db.run(sql);
+      }
     })();
 
     this.db = db;
@@ -70,15 +88,21 @@ export class DatabaseService {
   }
 
   disconnect(): void {
-    if (!this.db) return;
-    for (const f of this.flushables) f.flush();
+    if (!this.db) {
+      return;
+    }
+    for (const f of this.flushables) {
+      f.flush();
+    }
     this.db.run("PRAGMA optimize");
     this.db.close();
     this.db = null;
   }
 
   getInstance(): Database {
-    if (!this.db) throw new Error("Database is not connected.");
+    if (!this.db) {
+      throw new Error("Database is not connected.");
+    }
     return this.db;
   }
 }

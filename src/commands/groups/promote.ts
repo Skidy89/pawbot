@@ -6,7 +6,7 @@ export default defineCommand({
   isGroupOnly: true,
   isAdminOnly: true,
   needBotAdmin: true,
-  async handler({ sock, m, user }) {
+  async handler({ sock, m, language }) {
     try {
       await sock.groups.groupParticipantsUpdate({
         group: m.chat,
@@ -14,15 +14,15 @@ export default defineCommand({
         action: "promote",
       });
       await sock.sendTextWithLang(m.chat, {
-        language: user.language!,
+        language: language,
         key: "SUCCESS",
         opts: { quoted: m },
       });
     } catch (error) {
       await sock.sendTextWithLang(m.chat, {
-        language: user.language!,
+        language: language,
         key: "ERR",
-        args: { error: error as string },
+        args: { error: String(error) },
         opts: { quoted: m },
       });
     }

@@ -1,4 +1,5 @@
 import { logger } from "../logger";
+import { isNullish } from "../utils";
 import type { Lang, Langs } from "./types";
 import { loadLangs } from "@skidy89/ssl.js";
 import path from "node:path";
@@ -11,22 +12,40 @@ let cachedLangs: Map<string, LangTable> | null = null;
 
 function copyTable(source: unknown): LangTable {
   const table: LangTable = new Map();
-  if (typeof source !== "object" || source === null) return table;
+  if (typeof source !== "object" || source === null) {
+    return table;
+  }
   const entries = Object.entries(source);
   for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!;
+    if (!i) {
+      continue;
+    }
+    const entry = entries[i];
+    if (!entry) {
+      continue;
+    }
     const value: unknown = entry[1];
-    if (typeof value === "string") table.set(entry[0], value);
+    if (typeof value === "string") {
+      table.set(entry[0], value);
+    }
   }
   return table;
 }
 
 export function getLangsCached(): Map<string, LangTable> {
-  if (cachedLangs) return cachedLangs;
+  if (cachedLangs) {
+    return cachedLangs;
+  }
   const tables = new Map<string, LangTable>();
-  const entries = Object.entries(loadLangs(LANGS_DIR) as object);
+  const entries = Object.entries(loadLangs(LANGS_DIR));
   for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!;
+    if (!i) {
+      continue;
+    }
+    const entry = entries[i];
+    if (!entry) {
+      continue;
+    }
     tables.set(entry[0], copyTable(entry[1]));
   }
   cachedLangs = tables;
@@ -59,17 +78,21 @@ export function fmt_lang<K extends keyof Lang>(
   const langs = getLangsCached();
   let m = langs.get(langf)?.get(key);
 
-  if (!m) {
+  if (isNullish(m)) {
     logger.reportError(`Language "${langf}" not found, falling back to "en"`);
     m = langs.get("en")?.get(key) ?? "";
   }
 
-  if (!args || !m.includes("{")) return m;
+  if (!args || !m.includes("{")) {
+    return m;
+  }
   return fmt_langs(m, args);
 }
 export const fmt_langs: FmtLang = (text, args): string => {
   const firstBrace = text.indexOf("{");
-  if (firstBrace === -1) return text;
+  if (firstBrace === -1) {
+    return text;
+  }
 
   let result = "";
   let i = 0;

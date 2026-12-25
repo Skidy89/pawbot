@@ -17,6 +17,7 @@ import type { Command } from "./commands";
 import type { Lang } from "../lang/types";
 import { fmt_lang, type LangArgs, type SupportedLangs } from "../lang";
 import { getContentType, type ParsedMessage } from "../pawsocket";
+import { isNullish } from "../utils";
 
 const SESSIONS_DIR = "./sessions";
 
@@ -31,10 +32,14 @@ export function jidType(jid: string): "@s.whatsapp.net" | "@lid" {
   return jid.length === 14 || jid.length >= 15 ? "@lid" : "@s.whatsapp.net";
 }
 function withMentions(text?: string | null): string[] {
-  if (!text) return [];
+  if (isNullish(text)) {
+    return [];
+  }
 
   const found = text.match(/@([0-9]{5,16}|0)/g);
-  if (!found) return [];
+  if (!found) {
+    return [];
+  }
 
   const mentions: string[] = [];
   for (let i = 0; i < found.length; i++) {
@@ -53,7 +58,9 @@ class Client extends Socket {
     return fmt_lang(language, key, ...args);
   }
   jid() {
-    if (!this.auth.creds.me?.id) throw new Error("Socket not connected");
+    if (!this.auth.creds.me?.id) {
+      throw new Error("Socket not connected");
+    }
     return jidNormalizedUser(this.auth.creds.me?.id);
   }
   async sendText(jid: string, text: string, opts?: SendMessageOpts) {
@@ -62,9 +69,9 @@ class Client extends Socket {
       jid,
       { text, mentions },
       {
-        waitForAck: opts?.waitForAck || false,
-        quoted: opts?.quoted || undefined,
-        messageId: opts?.messageId || undefined,
+        waitForAck: opts?.waitForAck ?? false,
+        quoted: opts?.quoted ?? undefined,
+        messageId: opts?.messageId ?? undefined,
       },
     );
   }
@@ -86,7 +93,7 @@ class Client extends Socket {
     const text = this.getLang(language, key, ...([args] as LangArgs<K>));
     return this.sendText(jid, text, opts);
   }
-  reply(m: ParsedMessage, text: string) {
+  async reply(m: ParsedMessage, text: string) {
     return this.sendText(m.chat, text, { quoted: m });
   }
   async resendMessage(
@@ -124,8 +131,8 @@ function makeSocket(options: SocketConfig) {
 export type client = Client;
 
 class SocketManager {
-  private sockets: Map<string, client> = new Map();
-  private events: EventRegistry;
+  private readonly sockets: Map<string, client> = new Map();
+  private readonly events: EventRegistry;
   readonly commands: CommandRegistry;
   constructor() {
     this.sockets = new Map();
@@ -136,7 +143,9 @@ class SocketManager {
     return this.sockets.get(id);
   }
   async init(id: string) {
-    if (this.sockets.has(id)) return this.sockets.get(id);
+    if (this.sockets.has(id)) {
+      return this.sockets.get(id);
+    }
     mkdirSync(SESSIONS_DIR, { recursive: true });
     const socket = makeSocket({
       authType: "sqlite",
@@ -164,7 +173,7 @@ class SocketManager {
     );
   }
   async initAll(ids: string[]) {
-    return Promise.all(ids.map((id) => this.init(id)));
+    return Promise.all(ids.map(async (id) => this.init(id)));
   }
   register(...handlers: Parameters<EventRegistry["register"]>) {
     this.events.register(...handlers);

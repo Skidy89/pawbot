@@ -1,6 +1,6 @@
 import type { SocketEvents } from "@skidy89/pawsocket";
 import type { Command, CommandContext } from "./commands";
-import { containsUrl } from "../utils";
+import { containsUrl, isNullish } from "../utils";
 import { logger } from "../logger";
 import type { client } from "./socket";
 
@@ -47,7 +47,9 @@ export class EventRegistry {
       this.subscribe(sock, h as unknown as EventHandler),
     );
     return () => {
-      for (const off of offs) off();
+      for (const off of offs) {
+        off();
+      }
     };
   }
 
@@ -55,13 +57,13 @@ export class EventRegistry {
     const ctx: EventContext = { sock, commands: this.commands };
     const listener = async (...args: unknown[]) => {
       try {
-        await handler(ctx, ...(args as never));
+        await handler(ctx, ...(args as unknown as SocketEvents[typeof event]));
       } catch (error) {
         this.onError(error, event);
       }
     };
-    sock.on(event, listener as never);
-    return () => void sock.off(event, listener as never);
+    sock.on(event, listener);
+    return () => void sock.off(event, listener);
   }
 }
 
@@ -110,7 +112,13 @@ export class CommandRegistry {
     const registered = this.#commands;
     const aliasMap = this.#aliases;
     for (let i = 0; i < commands.length; i++) {
-      const command = commands[i]!;
+      if (!i) {
+        continue;
+      }
+      const command = commands[i];
+      if (!command) {
+        continue;
+      }
       const name = command.name.toLowerCase();
       registered.set(name, command);
       const aliases = command.alias;
@@ -123,14 +131,18 @@ export class CommandRegistry {
 
   unregister(name: string): boolean {
     const command = this.get(name);
-    if (!command) return false;
+    if (!command) {
+      return false;
+    }
     const key = command.name.toLowerCase();
     this.#commands.delete(key);
     const aliasMap = this.#aliases;
     const aliases = command.alias;
     for (let i = 0; i < aliases.length; i++) {
       const alias = aliases[i]!.toLowerCase();
-      if (aliasMap.get(alias) === key) aliasMap.delete(alias);
+      if (aliasMap.get(alias) === key) {
+        aliasMap.delete(alias);
+      }
     }
     return true;
   }
@@ -159,9 +171,13 @@ export class CommandRegistry {
     text: string,
   ): { command: Command; name: string; args: string[] } | undefined {
     const [head, ...args] = text.slice(1).trim().split(/\s+/);
-    if (!head) return;
+    if (isNullish(head)) {
+      return;
+    }
     const command = this.get(head);
-    if (!command) return;
+    if (!command) {
+      return;
+    }
     return { command, name: head.toLowerCase(), args };
   }
 
@@ -274,8 +290,12 @@ export class CommandRegistry {
 
   async execute(command: Command, ctx: CommandContext): Promise<boolean> {
     try {
-      if (!(await this.check(command, ctx))) return false;
-      if (command.isLimitedDownload) return await this.onDownload(command, ctx);
+      if (!(await this.check(command, ctx))) {
+        return false;
+      }
+      if (command.isLimitedDownload) {
+        return await this.onDownload(command, ctx);
+      }
       await command.handler(ctx);
       return true;
     } catch (error) {
@@ -308,7 +328,9 @@ export class CommandRegistry {
 
   async dispatch(text: string, ctx: CommandContext): Promise<boolean> {
     const parsed = this.parse(text);
-    if (!parsed) return false;
+    if (!parsed) {
+      return false;
+    }
     return this.execute(parsed.command, ctx);
   }
 }

@@ -8,7 +8,9 @@ async function isGroupAdmin(
   { sock, m }: CommandContext,
   ids: readonly (string | undefined)[],
 ): Promise<boolean> {
-  if (!m.isGroup) return false;
+  if (!m.isGroup) {
+    return false;
+  }
   const { participants } = await sock.groups.get(m.chat);
   return participants.some(
     ({ jid, lid, pn, role }) =>
@@ -21,9 +23,9 @@ async function isGroupAdmin(
 }
 
 export const groupGuards: Pick<CommandChecks, "isAdmin" | "isBotAdmin"> = {
-  isAdmin: (ctx) =>
+  isAdmin: async (ctx) =>
     isGroupAdmin(ctx, [ctx.m.key.senderJid, ctx.m.key.senderAlt]),
-  isBotAdmin: (ctx) => {
+  isBotAdmin: async (ctx) => {
     const { me } = ctx.sock.auth.creds;
     return isGroupAdmin(ctx, [me?.id, me?.lid]);
   },

@@ -34,6 +34,8 @@ export type users = {
   language: SupportedLangs | null;
 };
 
+export type userColumns = users & { language: SupportedLangs };
+
 export type chats = {
   id: string;
   primaryBot: string;

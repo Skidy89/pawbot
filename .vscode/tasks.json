@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "bun lint (al guardar)",
+      "type": "shell",
+      "command": "bun scripts/lint-watch.ts",
+      "isBackground": true,
+      "runOptions": { "runOn": "folderOpen" },
+      "presentation": { "reveal": "never", "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "bun-lint",
+        "source": "bun lint",
+        "fileLocation": "relative",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning) ([^:]+): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^\\[lint\\] start$",
+          "endsPattern": "^\\[lint\\] done$"
+        }
+      }
+    }
+  ]
+}
