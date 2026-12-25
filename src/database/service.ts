@@ -27,16 +27,14 @@ export function sanitizeValue(v: unknown): SQLQueryBindings {
     case "function":
       return String(v);
     default:
-      return v as SQLQueryBindings;
+      return null;
   }
 }
 
-export function sanitizeObject<T extends object>(obj: T): T {
-  const entries = Object.entries(obj);
-  for (const entry of entries) {
-    entry[1] = sanitizeValue(entry[1]);
-  }
-  return Object.fromEntries(entries) as T;
+export function sanitizeObject(obj: object): Record<string, SQLQueryBindings> {
+  return Object.fromEntries(
+    Object.entries(obj).map(([k, v]) => [k, sanitizeValue(v)]),
+  );
 }
 
 type Flushable = { flush(): void };

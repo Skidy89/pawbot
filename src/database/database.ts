@@ -126,6 +126,18 @@ export class BaseRepository<K extends TableName> {
     db.getInstance().query(`DELETE FROM ${this.table} WHERE id = ?`).run(id);
   }
 
+  /** moves a row to another id, unless that id already has one */
+  rename(from: string, to: string): void {
+    if (from === to || this.has(to) || !this.has(from)) {
+      return;
+    }
+    this.flush();
+    this.cache.delete(from);
+    db.getInstance()
+      .query(`UPDATE ${this.table} SET id = ? WHERE id = ?`)
+      .run(to, from);
+  }
+
   insert(row: TableMap[K]): void {
     const patch = this.toPatch(row);
     this.pending.delete(row.id);
@@ -194,9 +206,13 @@ export class BaseRepository<K extends TableName> {
 }
 
 function applyPatch<T extends object>(row: T, patch: Patch): T {
-  return Object.fromEntries(
-    Object.entries(row).map(([k, v]) => [k, patch.has(k) ? patch.get(k) : v]),
-  ) as T;
+  const next = structuredClone(row);
+  for (const [k, v] of patch) {
+    if (Object.hasOwn(next, k)) {
+      Reflect.set(next, k, v);
+    }
+  }
+  return next;
 }
 
 export const getUsers = new BaseRepository("users");
@@ -205,13 +221,25 @@ export const getSettings = new BaseRepository("settings");
 
 export function FromDatabase({
   jid,
+  pn,
   chat,
+  chatJid,
   socketJid,
 }: {
   jid: string;
+  pn: string | undefined;
   chat: string;
+  chatJid: string;
   socketJid: string;
 }): { users: users; chats: chats; settings: settings } {
+  // rows created before the LID was known are stored under the phone number
+  if (pn) {
+    getUsers.rename(pn, jid);
+  }
+  getChats.rename(chatJid, chat);
+  if (pn && getUsers.get(jid).pn !== pn) {
+    getUsers.update(jid, { pn });
+  }
   const users = getUsers.get(jid);
   const chats = getChats.get(chat);
   const settings = getSettings.get(socketJid);

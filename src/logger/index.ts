@@ -3,6 +3,6 @@ export class logger {
     console.log(message);
   }
   static reportError(message: string): void {
-    throw new Error(message);
+    console.error(message);
   }
 }

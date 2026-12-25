@@ -1,13 +1,24 @@
 import { Dispatcher, socketManager, subbotId } from "../../core";
 import { defineCommand } from "../../core/commands";
+import { logger } from "../../logger";
 import { isNullish } from "../../utils";
 const timeout: Map<string, NodeJS.Timeout> = new Map();
 
 export default defineCommand({
   name: "code",
   description: "be a subbot!",
-  async handler({ sock, m, user, prefix, language }) {
-    const id = subbotId(user.id);
+  async handler({ sock, m, prefix, language }) {
+    const pn = m.senderPn;
+    if (isNullish(pn)) {
+      await sock.sendTextWithLang(m.chat, {
+        language: language,
+        key: "ERR",
+        args: { error: "phone number unknown" },
+        opts: { quoted: m },
+      });
+      return;
+    }
+    const id = subbotId(pn);
     const existing = socketManager.getSession(id);
     if (existing) {
       await sock.sendTextWithLang(m.chat, {
@@ -33,7 +44,7 @@ export default defineCommand({
     const d = await socketManager.init(id);
     const onQr = async () => {
       try {
-        const code = await d?.requestPairingCode(m.senderJid);
+        const code = await d?.requestPairingCode(pn);
         if (isNullish(code)) {
           await sock.sendTextWithLang(m.chat, {
             language: language,
@@ -65,9 +76,9 @@ export default defineCommand({
       return void 0;
     };
     Dispatcher.on("session.qr", onQr);
-    Dispatcher.once("session.open", onOpen);
+    const offOpen = Dispatcher.once("session.open", onOpen);
     // 60s
-    const t = setTimeout(async () => {
+    const t = setTimeout(() => {
       if (d?.auth.creds.me?.id) {
         clearTimeout(timeout.get(m.senderJid));
         timeout.delete(m.senderJid);
@@ -76,12 +87,18 @@ export default defineCommand({
       clearTimeout(timeout.get(m.senderJid));
       timeout.delete(m.senderJid);
       Dispatcher.off("session.qr", onQr);
-      Dispatcher.off("session.open", onOpen);
-      await sock.sendTextWithLang(m.chat, {
-        language: language,
-        key: "SUBBOT_TIMEOUT",
-        opts: { quoted: m },
-      });
+      offOpen();
+      sock
+        .sendTextWithLang(m.chat, {
+          language: language,
+          key: "SUBBOT_TIMEOUT",
+          opts: { quoted: m },
+        })
+        .catch((error: unknown) =>
+          logger.reportError(
+            `[code] ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
     }, 60000);
     timeout.set(m.senderJid, t);
   },

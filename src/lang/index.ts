@@ -17,9 +17,6 @@ function copyTable(source: unknown): LangTable {
   }
   const entries = Object.entries(source);
   for (let i = 0; i < entries.length; i++) {
-    if (!i) {
-      continue;
-    }
     const entry = entries[i];
     if (!entry) {
       continue;
@@ -39,9 +36,6 @@ export function getLangsCached(): Map<string, LangTable> {
   const tables = new Map<string, LangTable>();
   const entries = Object.entries(loadLangs(LANGS_DIR));
   for (let i = 0; i < entries.length; i++) {
-    if (!i) {
-      continue;
-    }
     const entry = entries[i];
     if (!entry) {
       continue;
@@ -70,10 +64,22 @@ export type LangArgs<K extends keyof Lang> = Lang[K] extends (
 
 export type SupportedLangs = keyof Langs;
 
+export function isSupportedLang(lang: string): lang is SupportedLangs {
+  return lang === "en" || lang === "es";
+}
+
 export function fmt_lang<K extends keyof Lang>(
   langf: SupportedLangs,
   key: K,
   ...[args]: LangArgs<K>
+): string {
+  return translate(langf, key, args);
+}
+
+export function translate(
+  langf: SupportedLangs,
+  key: keyof Lang,
+  args?: unknown,
 ): string {
   const langs = getLangsCached();
   let m = langs.get(langf)?.get(key);

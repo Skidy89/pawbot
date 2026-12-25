@@ -3,6 +3,7 @@ import type { SupportedLangs } from "../lang";
 export const TABLES = {
   users: `CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
+        pn TEXT,
         name TEXT NOT NULL DEFAULT '',
         money INTEGER NOT NULL DEFAULT 0,
         xp INTEGER NOT NULL DEFAULT 0,
@@ -26,7 +27,10 @@ export const TABLES = {
 export const indexes: string[] = [];
 
 export type users = {
+  /** LID, or the phone number JID while the LID is unknown */
   id: string;
+  /** phone number JID, when known */
+  pn: string | null;
   name: string;
   money: number;
   xp: number;
@@ -58,7 +62,15 @@ export type TableMap = {
 export type TableName = keyof TableMap;
 
 export function defaultUser(id: string): users {
-  return { id, name: "", money: 0, xp: 0, level: 1, language: null };
+  return {
+    id,
+    pn: null,
+    name: "",
+    money: 0,
+    xp: 0,
+    level: 1,
+    language: null,
+  };
 }
 
 export function defaultChat(id: string): chats {

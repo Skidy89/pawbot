@@ -3,10 +3,11 @@
 import command0 from "./groups/demote.ts";
 import command1 from "./groups/hidetag.ts";
 import command2 from "./groups/promote.ts";
-import command3 from "./info/ping.ts";
-import command4 from "./info/system.ts";
-import command5 from "./settings/setlang.ts";
-import command6 from "./subbots/code.ts";
+import command3 from "./info/menu.ts";
+import command4 from "./info/ping.ts";
+import command5 from "./info/system.ts";
+import command6 from "./settings/setlang.ts";
+import command7 from "./subbots/code.ts";
 
 export const allCommands = [
   command0,
@@ -16,4 +17,5 @@ export const allCommands = [
   command4,
   command5,
   command6,
+  command7,
 ];

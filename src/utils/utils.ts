@@ -1,3 +1,5 @@
+import { CharacterAI } from "@skidy89/character_ai";
+
 export function ensureNumber(number: string | number): number {
   if (typeof number === "string") {
     const parsed = parseInt(number, 10);
@@ -19,46 +21,45 @@ export function isBoolean(value: number): boolean {
   return value === 1 || value === 0;
 }
 
+export function findUrl(text: string, domain: string): string | undefined {
+  const expected = domain.toLowerCase();
+  return text.match(/https?:\/\/\S+/gi)?.find((url) => {
+    const host = url.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#]/, 1)[0];
+    return host?.toLowerCase() === expected;
+  });
+}
+
 export function containsUrl(text: string, domain: string): boolean {
-  const normalizedText = text.toLowerCase();
-  const normalizedDomain = domain.toLowerCase();
-  let offset = 0;
-
-  while (offset < normalizedText.length) {
-    const start = normalizedText.indexOf("http", offset);
-    if (start < 0) {
-      return false;
-    }
-
-    let hostStart = start + 4;
-    if (normalizedText.startsWith("s://", hostStart)) {
-      hostStart += 4;
-    } else if (normalizedText.startsWith("://", hostStart)) {
-      hostStart += 3;
-    } else {
-      offset = start + 1;
-      continue;
-    }
-
-    if (normalizedText.startsWith("www.", hostStart)) {
-      hostStart += 4;
-    }
-    let hostEnd = hostStart;
-    while (
-      hostEnd < normalizedText.length &&
-      !"/?# \t\r\n".includes(normalizedText[hostEnd] ?? "")
-    ) {
-      hostEnd++;
-    }
-    if (normalizedText.slice(hostStart, hostEnd) === normalizedDomain) {
-      return true;
-    }
-    offset = hostEnd;
-  }
-  return false;
+  return findUrl(text, domain) !== undefined;
 }
 type Nullish = null | undefined;
 
 export function isNullish(value: unknown): value is Nullish {
   return value === null || value === undefined;
+}
+
+export class CharacterAIManager {
+  private static instance: CharacterAIManager;
+  private characterAI!: CharacterAI;
+  constructor() {}
+  async authenticate(token: string, webNextToken: string): Promise<void> {
+    if (!this.characterAI) {
+      this.characterAI = new CharacterAI({ authToken: token, webNextToken });
+    }
+    await this.characterAI.authenticate();
+  }
+  get instanceCharacterAI(): CharacterAI {
+    if (!this.characterAI) {
+      throw new Error(
+        "CharacterAI is not initialized. Call authenticate first.",
+      );
+    }
+    return this.characterAI;
+  }
+  static getInstance(): CharacterAIManager {
+    if (!CharacterAIManager.instance) {
+      CharacterAIManager.instance = new CharacterAIManager();
+    }
+    return CharacterAIManager.instance;
+  }
 }

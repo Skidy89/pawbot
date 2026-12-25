@@ -1,5 +1,10 @@
 import type { MessageKey, proto } from "@skidy89/pawsocket";
-import { areJidsSameUser, type IncomingMessage } from "@skidy89/pawsocket";
+import {
+  areJidsSameUser,
+  isLidJid,
+  isPnJid,
+  type IncomingMessage,
+} from "@skidy89/pawsocket";
 import type { client } from "../core";
 import { isNullish } from "../utils";
 
@@ -16,14 +21,11 @@ export interface QuotedMessage extends proto.ContextInfo {
 }
 type MessageType = keyof proto.Message;
 
-function keysOf<T extends object>(value: T): Extract<keyof T, string>[] {
-  const keys: Extract<keyof T, string>[] = [];
-  for (const key in value) {
-    if (Object.hasOwn(value, key)) {
-      keys.push(key);
-    }
-  }
-  return keys;
+function isContentKey(key: string): key is MessageType {
+  return (
+    key === "conversation" ||
+    (key !== "senderKeyDistributionMessage" && key.includes("Message"))
+  );
 }
 
 export function getContentType(
@@ -33,16 +35,7 @@ export function getContentType(
     return undefined;
   }
 
-  for (const key of keysOf(content)) {
-    if (key === "senderKeyDistributionMessage") {
-      continue;
-    }
-    if (key === "conversation" || key.includes("Message")) {
-      return key;
-    }
-  }
-
-  return undefined;
+  return Object.keys(content).find(isContentKey);
 }
 
 function field(value: unknown, key: string): unknown {
@@ -197,6 +190,16 @@ function extractQuotedMessage(
     text: extractText(msg),
   };
 }
+interface Addresses {
+  lid: string | undefined;
+  pn: string | undefined;
+}
+
+function addressesOf(jid: string, alt: string | undefined): Addresses {
+  const both = [jid, alt];
+  return { lid: both.find(isLidJid), pn: both.find(isPnJid) };
+}
+
 export class ParsedMessage {
   readonly type: MessageType;
   readonly text: string;
@@ -204,7 +207,12 @@ export class ParsedMessage {
   readonly ext: string | null;
   readonly mentionedJids: string[];
   readonly isGroup: boolean;
+  /** the sender's LID, or their phone number JID while the LID is unknown */
   readonly senderJid: string;
+  /** the sender's phone number JID, when known */
+  readonly senderPn: string | undefined;
+  /** stable id of the chat for the database; send to `chat` instead */
+  readonly chatId: string;
   constructor(
     readonly raw: IncomingMessage,
     type: MessageType,
@@ -213,7 +221,7 @@ export class ParsedMessage {
     ext: string | null,
     mentionedJids: string[],
     isGroup: boolean,
-    senderJid: string,
+    sender: Addresses,
     private readonly selfJids: readonly (string | undefined)[],
   ) {
     this.type = type;
@@ -222,7 +230,10 @@ export class ParsedMessage {
     this.ext = ext;
     this.mentionedJids = mentionedJids;
     this.isGroup = isGroup;
-    this.senderJid = senderJid;
+    const { key } = raw;
+    this.senderJid = sender.lid ?? sender.pn ?? key.senderJid;
+    this.senderPn = sender.pn;
+    this.chatId = addressesOf(chat, key.remoteJidAlt).lid ?? chat;
   }
   get key(): MessageKey {
     return this.raw.key;
@@ -255,7 +266,6 @@ export const msmsg: (
   }
   const key = message.key;
   const chat = key.remoteJid;
-  const senderJid = key.senderAlt ?? key.senderJid;
   const isGroup = chat.endsWith("@g.us");
   const { me } = sock.auth.creds;
   return new ParsedMessage(
@@ -266,7 +276,7 @@ export const msmsg: (
     mimetype(msg),
     mentionedJid(msg),
     isGroup,
-    senderJid,
+    addressesOf(key.senderJid, key.senderAlt),
     [me?.id, me?.lid],
   );
 };

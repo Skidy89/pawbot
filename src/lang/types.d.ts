@@ -5,11 +5,15 @@ export interface Lang {
   /** Tiempo de espera agotado, por favor intenta nuevamente. */
   SUBBOT_TIMEOUT: string;
   /**
-   * Indica un idioma: en, es
+   * Te falto el texto!!
    * ejemplo:
-   * {prefix}setlang es
+   * {prefix}{command} {example}
    */
-  LANGUAGE_USAGE: (args: { prefix: string }) => string;
+  QUERY_EXAMPLE: (args: {
+    prefix: string;
+    command: string;
+    example: string;
+  }) => string;
   /**
    * Bienvenido al sistema de subbots!
    * pronto recibiras un codigo de 8 digitos

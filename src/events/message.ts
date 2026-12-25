@@ -20,7 +20,9 @@ export default attachEvent("message", async ({ sock, commands }, message) => {
   }
   const { users, chats, settings } = FromDatabase({
     jid: user,
-    chat,
+    pn: m.senderPn,
+    chat: m.chatId,
+    chatJid: chat,
     socketJid: sock.jid(),
   });
   const prefix = text[0];

@@ -6,9 +6,6 @@ PING="Pong!
 LANGUAGE_SET="Idioma establecido a {language}"
 LANGUAGE_ERR="Error al establecer el idioma a {language}
 prueba con otro idioma"
-LANGUAGE_USAGE="Indica un idioma: en, es
-ejemplo:
-{prefix}setlang es"
 
 SYSTEM="
 Informacion Del Sistema
@@ -54,3 +51,7 @@ SUCCESS="Hecho!"
 SUBBOT_TIMEOUT="Tiempo de espera agotado, por favor intenta nuevamente."
 SUBBOT_ALREADY_EXISTS="Ya tienes un subbot configurado."
 SUBBOT_TIMEOUT_WAIT="Por favor espera a que el codigo expire antes de intentar nuevamente."
+
+QUERY_EXAMPLE="Te falto el texto!!
+ejemplo:
+{prefix}{command} {example}"

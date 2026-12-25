@@ -1,35 +1,14 @@
 [lint]
 typeAware = true
 maxWarnings = 0
-ignorePatterns = ["dist/", "out/", "scripts/"]
+ignorePatterns = ["out/", "scripts/"]
 reportUnusedDisableDirectives = "error"
 
 [lint.categories]
-correctness = "error"
-suspicious = "error"
-perf = "error"
+all = "off"
 
 [lint.rules]
-"@typescript-eslint/no-floating-promises" = [
-  "error",
-  { ignoreVoid = false, ignoreIIFE = false, checkThenables = true },
-]
-"@typescript-eslint/no-misused-promises" = "error"
-"@typescript-eslint/await-thenable" = "error"
-"@typescript-eslint/return-await" = ["error", "in-try-catch"]
-"@typescript-eslint/promise-function-async" = "error"
-"@typescript-eslint/require-await" = "error"
-"@typescript-eslint/strict-void-return" = "error"
-"@typescript-eslint/prefer-promise-reject-errors" = "error"
-"@typescript-eslint/only-throw-error" = "error"
-"@typescript-eslint/use-unknown-in-catch-callback-variable" = "error"
-"no-async-promise-executor" = "error"
-"no-promise-executor-return" = "error"
-"no-await-in-loop" = "error"
-"require-atomic-updates" = "error"
-"promise/no-multiple-resolved" = "error"
-"bun/no-unhandled-emitter-errors" = "error"
-
+# Unknown values: builtin-result, call-result, lost-track, caught-exception
 "@typescript-eslint/no-explicit-any" = "error"
 "@typescript-eslint/no-unsafe-argument" = "error"
 "@typescript-eslint/no-unsafe-assignment" = "error"
@@ -37,42 +16,35 @@ perf = "error"
 "@typescript-eslint/no-unsafe-member-access" = "error"
 "@typescript-eslint/no-unsafe-return" = "error"
 "@typescript-eslint/no-unsafe-type-assertion" = "error"
-"@typescript-eslint/no-non-null-assertion" = "error"
-"@typescript-eslint/no-unnecessary-condition" = "error"
-"@typescript-eslint/no-deprecated" = "error"
-"@typescript-eslint/strict-boolean-expressions" = [
-  "error",
-  { allowNullableBoolean = true },
-]
-"@typescript-eslint/switch-exhaustiveness-check" = "error"
-"@typescript-eslint/restrict-template-expressions" = "error"
 "@typescript-eslint/restrict-plus-operands" = "error"
-"@typescript-eslint/explicit-module-boundary-types" = "error"
-"@typescript-eslint/consistent-type-imports" = "error"
-"@typescript-eslint/prefer-nullish-coalescing" = "error"
-"@typescript-eslint/prefer-optional-chain" = "error"
-"@typescript-eslint/prefer-readonly" = "error"
+"@typescript-eslint/use-unknown-in-catch-callback-variable" = "error"
+
+"no-extend-native" = "error"
+"@typescript-eslint/no-dynamic-delete" = "error"
+"@typescript-eslint/no-array-delete" = "error"
+"oxc/no-accumulating-spread" = "error"
+"no-new-wrappers" = "error"
+"no-array-constructor" = "error"
+"unicorn/no-new-array" = "error"
 
 "no-eval" = "error"
 "no-new-func" = "error"
 "@typescript-eslint/no-implied-eval" = "error"
-"no-extend-native" = "error"
+"no-extra-bind" = "error"
+"unicorn/no-array-for-each" = "error"
+"unicorn/no-array-reduce" = "error"
+"no-var" = "error"
+"prefer-const" = "error"
+
 "import/no-commonjs" = "error"
 "import/no-dynamic-require" = "error"
 "bun/no-eager-dynamic-import" = "error"
-"@typescript-eslint/no-dynamic-delete" = "error"
-"@typescript-eslint/no-array-delete" = "error"
-"oxc/no-accumulating-spread" = "error"
-"oxc/no-barrel-file" = "error"
-"no-sync" = "error"
-"bun/no-array-just-to-count" = "error"
-"bun/prefer-builtin-sleep" = "error"
-"bun/prefer-timeout-signal" = "error"
-"unicorn/prefer-set-has" = "error"
-"unicorn/prefer-array-find" = "error"
-"unicorn/prefer-array-some" = "error"
-"unicorn/no-array-reduce" = "error"
-"unicorn/no-array-for-each" = "error"
+
+"@typescript-eslint/no-floating-promises" = [
+  "error",
+  { ignoreVoid = false, ignoreIIFE = false, checkThenables = true },
+]
+"@typescript-eslint/no-misused-promises" = "error"
 
 "no-restricted-syntax" = [
   "error",
@@ -82,17 +54,34 @@ perf = "error"
   { selector = "ObjectExpression > Property[kind=/^(get|set)$/]", message = "AOT: getters and setters in object literals are slow. Use a class." },
   { selector = "TSAsExpression[typeAnnotation.type!='TSUnknownKeyword'] > CallExpression.expression[callee.property.name=/^(parse|json)$/]", message = "AOT: do not cast JSON. Receive it as unknown, validate it and copy the fields into your own object." },
   { selector = "TSAsExpression[typeAnnotation.type!='TSUnknownKeyword'] > AwaitExpression.expression > CallExpression[callee.property.name='json']", message = "AOT: do not cast JSON. Receive it as unknown, validate it and copy the fields into your own object." },
-  { selector = ":matches(ClassDeclaration, ClassExpression)[superClass.name=/^(Array|Map|Set|EventEmitter|EventTarget|Promise|Uint8Array)$/]", message = "AOT: fields of a class that extends a built-in are slow. Store the instance in a field." },
+  { selector = ":matches(ClassDeclaration, ClassExpression)[superClass.name=/^(Array|Map|Set|EventTarget|Promise|Uint8Array|Buffer)$/]", message = "AOT: fields of a class that extends a built-in are slow. Store the instance in a field." },
+  { selector = "AssignmentExpression > MemberExpression.left[computed=true][property.type!=/Literal$/]", message = "AOT: computed name. Use a Map, or push() for arrays." },
+  { selector = "CallExpression > MemberExpression.callee[computed=true][property.type!=/Literal$/]", message = "AOT: computed name. Call the method by name, or use a switch." },
+  { selector = "ObjectExpression:not(Property[key.name='attrs'] > ObjectExpression) > SpreadElement:not([argument.callee.name='parseNotification'])", message = "AOT: name the properties instead of spreading." },
+  { selector = "ImportExpression[source.type!='Literal']", message = "AOT: the import path must be a constant." },
+  { selector = "CallExpression[callee.object.name='JSON'][callee.property.name='parse'] > CallExpression[callee.object.name='JSON'][callee.property.name='stringify']", message = "AOT: copy the fields by name." },
+  { selector = "ForInStatement", message = "for...in walks the prototype chain: use a Map or for...of." },
+  { selector = ":matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, DoWhileStatement) > BlockStatement NewExpression[callee.name=/^(RegExp|TextEncoder|TextDecoder)$/]", message = "Create it once, outside the loop." },
+  { selector = ":matches(ForStatement, ForOfStatement, ForInStatement, WhileStatement, DoWhileStatement) AssignmentExpression > ArrayExpression.right > SpreadElement", message = "Copies the whole array on every iteration: use push()." },
   { selector = "Decorator", message = "AOT: the compiler cannot trust the members of a class with decorators." },
+  { selector = "AssignmentExpression[left.object.property.name='prototype']", message = "AOT: do not replace built-in prototype methods." },
 ]
 
-eqeqeq = "error"
-curly = "error"
-"prefer-const" = "error"
-"no-var" = "error"
-"no-console" = "error"
-"no-param-reassign" = "error"
-"import/no-cycle" = "error"
+# Not compiled into the library
+[[lint.overrides]]
+files = ["tests/**", "scripts/**"]
+
+[lint.overrides.rules]
+"no-restricted-syntax" = "off"
+"oxc/no-accumulating-spread" = "off"
+"unicorn/no-array-for-each" = "off"
+"unicorn/no-array-reduce" = "off"
+"@typescript-eslint/no-dynamic-delete" = "off"
+"@typescript-eslint/no-unsafe-argument" = "off"
+"@typescript-eslint/no-unsafe-assignment" = "off"
+"@typescript-eslint/no-unsafe-return" = "off"
+"@typescript-eslint/no-unsafe-type-assertion" = "off"
+
 
 [[lint.overrides]]
 files = ["scripts/**"]

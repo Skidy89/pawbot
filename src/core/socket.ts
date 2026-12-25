@@ -9,15 +9,16 @@ import {
   type SocketConfig,
 } from "@skidy89/pawsocket";
 import { mkdirSync } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { groupGuards } from "./guards";
 import { CommandRegistry, EventRegistry } from "./registry";
 import type { Command } from "./commands";
 import type { Lang } from "../lang/types";
-import { fmt_lang, type LangArgs, type SupportedLangs } from "../lang";
+import { translate, type LangArgs, type SupportedLangs } from "../lang";
 import { getContentType, type ParsedMessage } from "../pawsocket";
 import { isNullish } from "../utils";
+import { logger } from "../logger";
 
 const SESSIONS_DIR = "./sessions";
 
@@ -50,13 +51,6 @@ function withMentions(text?: string | null): string[] {
   return mentions;
 }
 class Client extends Socket {
-  private getLang<K extends keyof Lang>(
-    language: SupportedLangs,
-    key: K,
-    ...args: LangArgs<K>
-  ) {
-    return fmt_lang(language, key, ...args);
-  }
   jid() {
     if (!this.auth.creds.me?.id) {
       throw new Error("Socket not connected");
@@ -90,7 +84,7 @@ class Client extends Socket {
       ? { args: A }
       : { args?: Record<string, string> }),
   ) {
-    const text = this.getLang(language, key, ...([args] as LangArgs<K>));
+    const text = translate(language, key, args);
     return this.sendText(jid, text, opts);
   }
   async reply(m: ParsedMessage, text: string) {
@@ -115,7 +109,8 @@ class Client extends Socket {
     if (!inner || typeof inner !== "object") {
       throw new Error("Cannot resend a message without content");
     }
-    const part = inner as { contextInfo?: proto.ContextInfo };
+    const target: object = inner;
+    const part: { contextInfo?: proto.ContextInfo } = target;
     part.contextInfo = {
       mentionedJid: mentions ?? [],
       isForwarded: true,
@@ -131,6 +126,8 @@ function makeSocket(options: SocketConfig) {
 export type client = Client;
 
 class SocketManager {
+  readonly mainId = "mainbot";
+  private readonly removing = new Set<string>();
   private readonly sockets: Map<string, client> = new Map();
   private readonly events: EventRegistry;
   readonly commands: CommandRegistry;
@@ -165,6 +162,25 @@ class SocketManager {
     await socket.connect();
     return socket;
   }
+  /** closes a session for good and deletes its credentials */
+  async removeSession(id: string): Promise<void> {
+    const socket = this.sockets.get(id);
+    if (!socket || this.removing.has(id)) {
+      return;
+    }
+    this.removing.add(id);
+    try {
+      await socket.end();
+      const file = join(SESSIONS_DIR, `session.${id}.db`);
+      const opts = { force: true, maxRetries: 10, retryDelay: 100 };
+      await Promise.all(
+        ["", "-wal", "-shm"].map(async (suffix) => rm(file + suffix, opts)),
+      );
+    } finally {
+      this.sockets.delete(id);
+      this.removing.delete(id);
+    }
+  }
   async checkSessions(): Promise<string[]> {
     mkdirSync(SESSIONS_DIR, { recursive: true });
     const files = await readdir(SESSIONS_DIR);
@@ -173,7 +189,14 @@ class SocketManager {
     );
   }
   async initAll(ids: string[]) {
-    return Promise.all(ids.map(async (id) => this.init(id)));
+    return Promise.all(
+      ids.map(async (id) =>
+        this.init(id).catch((error: unknown) => {
+          logger.reportError(`[session ${id}] ${String(error)}`);
+          return undefined;
+        }),
+      ),
+    );
   }
   register(...handlers: Parameters<EventRegistry["register"]>) {
     this.events.register(...handlers);

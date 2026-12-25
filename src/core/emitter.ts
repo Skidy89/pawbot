@@ -36,13 +36,14 @@ export class Dispatcher {
     handlersOf(event)?.add(fn);
     return void 0;
   }
-  static once<K extends keyof Events>(event: K, fn: (data: Events[K]) => void) {
+  static once<K extends keyof Events>(event: K, fn: Handler<K>): () => void {
     const wrapper = (data: Events[K]) => {
       this.off(event, wrapper);
-      fn(data);
+      return fn(data);
     };
 
     this.on(event, wrapper);
+    return () => this.off(event, wrapper);
   }
 
   static off<K extends keyof Events>(event: K, fn: Handler<K>) {
@@ -62,7 +63,7 @@ export class Dispatcher {
           const result = fn(data);
 
           if (result instanceof Promise) {
-            result.catch((err) =>
+            result.catch((err: unknown) =>
               logger.reportError(
                 `[${event}] ${err instanceof Error ? err.message : String(err)}`,
               ),

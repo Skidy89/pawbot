@@ -6,13 +6,20 @@ export default defineCommand({
   isGroupOnly: true,
   isAdminOnly: true,
   needBotAdmin: true,
-  async handler({ sock, m, language }) {
+  needMentions: true,
+  async handler({ sock, m, language, mentionedJids }) {
     try {
-      await sock.groups.groupParticipantsUpdate({
+      const results = await sock.groups.groupParticipantsUpdate({
         group: m.chat,
-        participants: [m.senderJid],
+        participants: mentionedJids,
         action: "demote",
       });
+      const failed = results.filter(({ status }) => status === "error");
+      if (failed.length > 0) {
+        throw new Error(
+          `could not demote ${failed.map(({ jid }) => `@${jid.split("@")[0]}`).join(", ")}`,
+        );
+      }
       await sock.sendTextWithLang(m.chat, {
         language: language,
         key: "SUCCESS",

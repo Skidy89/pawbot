@@ -1,6 +1,7 @@
 import type { SocketEvents } from "@skidy89/pawsocket";
-import type { Command, CommandContext } from "./commands";
-import { containsUrl, isNullish } from "../utils";
+import type { Command, CommandContext, ResolvedContext } from "./commands";
+import { containsUrl, findUrl, isNullish } from "../utils";
+import { requestArgs } from "../pawsocket";
 import { logger } from "../logger";
 import type { client } from "./socket";
 
@@ -43,9 +44,7 @@ export class EventRegistry {
   }
 
   attach(sock: client): () => void {
-    const offs = this.#handlers.map((h) =>
-      this.subscribe(sock, h as unknown as EventHandler),
-    );
+    const offs = this.#handlers.map((h) => this.subscribe(sock, h));
     return () => {
       for (const off of offs) {
         off();
@@ -53,14 +52,14 @@ export class EventRegistry {
     };
   }
 
-  subscribe(sock: client, { event, handler }: EventHandler): () => void {
+  subscribe(sock: client, { event, handler }: AnyEventHandler): () => void {
     const ctx: EventContext = { sock, commands: this.commands };
-    const listener = async (...args: unknown[]) => {
-      try {
-        await handler(ctx, ...(args as unknown as SocketEvents[typeof event]));
-      } catch (error) {
-        this.onError(error, event);
-      }
+    const run = async (args: unknown[]) => {
+      const result: unknown = Reflect.apply(handler, undefined, [ctx, ...args]);
+      await result;
+    };
+    const listener = (...args: unknown[]) => {
+      run(args).catch((error: unknown) => this.onError(error, event));
     };
     sock.on(event, listener);
     return () => void sock.off(event, listener);
@@ -112,9 +111,6 @@ export class CommandRegistry {
     const registered = this.#commands;
     const aliasMap = this.#aliases;
     for (let i = 0; i < commands.length; i++) {
-      if (!i) {
-        continue;
-      }
       const command = commands[i];
       if (!command) {
         continue;
@@ -270,6 +266,20 @@ export class CommandRegistry {
       return false;
     }
 
+    if (command.needsQuery && requestArgs(m.text).query === null) {
+      await sock.sendTextWithLang(m.chat, {
+        language,
+        key: "QUERY_EXAMPLE",
+        args: {
+          prefix: ctx.prefix,
+          command: command.name,
+          example: command.needsQuery.example,
+        },
+        opts: { quoted: m },
+      });
+      return false;
+    }
+
     const domain = command.requiresDomain.domain;
     if (domain && !containsUrl(m.text, domain)) {
       await sock.sendTextWithLang(m.chat, {
@@ -288,6 +298,26 @@ export class CommandRegistry {
     return true;
   }
 
+  private resolve(command: Command, ctx: CommandContext): ResolvedContext {
+    const { m } = ctx;
+    const { domain } = command.requiresDomain;
+    return {
+      sock: ctx.sock,
+      m,
+      user: ctx.user,
+      config: ctx.config,
+      group: ctx.group,
+      language: ctx.language,
+      prefix: ctx.prefix,
+      mentionedJids: m.mentionedJids,
+      quoted: command.needsQuoted ? m.quoted : undefined,
+      query: command.needsQuery
+        ? (requestArgs(m.text).query ?? undefined)
+        : undefined,
+      url: domain ? findUrl(m.text, domain) : undefined,
+    };
+  }
+
   async execute(command: Command, ctx: CommandContext): Promise<boolean> {
     try {
       if (!(await this.check(command, ctx))) {
@@ -296,7 +326,7 @@ export class CommandRegistry {
       if (command.isLimitedDownload) {
         return await this.onDownload(command, ctx);
       }
-      await command.handler(ctx);
+      await command.handler(this.resolve(command, ctx));
       return true;
     } catch (error) {
       this.onError(error, command.name);
@@ -319,7 +349,7 @@ export class CommandRegistry {
     }
     this.#downloading.add(user);
     try {
-      await command.handler(ctx);
+      await command.handler(this.resolve(command, ctx));
       return true;
     } finally {
       this.#downloading.delete(user);

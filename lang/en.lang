@@ -12,10 +12,6 @@ LANGUAGE_SET="Language set to {language}"
 LANGUAGE_ERR="Error setting language to {language}
 try another language"
 
-// @source-hash LANGUAGE_USAGE 28a3fe2ca96cf28550ae98dd1eca047738f0e347d89357c6a4dcf955a7266fec
-LANGUAGE_USAGE="Specify a language: en, es
-example:
-{prefix}setlang en"
 
 // @source-hash SYSTEM 22e33caa0cb51ca1b9553189971ed2757f309aa0d110f821855d253a40db76b8
 SYSTEM="System Information
@@ -87,3 +83,8 @@ SUBBOT_ALREADY_EXISTS="You already have a subbot configured."
 
 // @source-hash SUBBOT_TIMEOUT_WAIT 80e94d279564a32e4e46b038cf9420b72a5ceadeada9c24295f2d362571dcf67
 SUBBOT_TIMEOUT_WAIT="Please wait for the code to expire before trying again."
+
+// @source-hash QUERY_EXAMPLE 24969f9fde4d2085c858d3612e077ec771b5e35150312d153326a31c4a92217b
+QUERY_EXAMPLE="You are missing the text!!
+example:
+{prefix}{command} {example}"
